@@ -281,6 +281,15 @@
             throw new Error('clients.json save nahi hui, dobara try karein');
         }
 
+        // login blob ko public clients.json me sync rakho (sirf tab likhta hai jab entry nahi hai ya purani/galat hai)
+        async function syncLogin(u, p) {
+            try {
+                const r = await fetch('clients.json?t=' + Date.now(), { cache: 'no-store' }); let ok = false;
+                if (r.ok) { const e = ((await r.json()).clients || {})[u]; if (e) { try { const c = await decBlob(e, p); ok = c.t === cfg.t && c.o === cfg.o && c.r === cfg.r && c.b === cfg.b && c.p === cfg.p; } catch (x) {} } }
+                if (!ok) { const blob = await encBlob(cfg, p); await pubMutate(m => { m.clients[u] = blob; }); }
+            } catch (x) {}
+        }
+
         // ---- start / routing ----
         async function init() {
             if (!window.crypto?.subtle) { $('errMsg').textContent = 'Is page ko HTTPS (GitHub Pages) par kholein, nahi to login nahi chalega.'; return show('vError'); }
@@ -311,7 +320,7 @@
             try {
                 const salt = crypto.randomUUID(), h = await hash(p, salt);
                 await mutate(db => { if (db.admin) throw new Error('Admin pehle se bana hua hai'); db.admin = { user: u, salt, hash: h }; }, 'Create admin');
-                S = { role: 'admin', user: u, name: 'Admin' }; saveS(); $('aPass').value = ''; enter();
+                S = { role: 'admin', user: u, name: 'Admin' }; saveS(); $('aPass').value = ''; enter(); syncLogin(u, p);
             } catch (x) { showToast(x.message); } finally { b.disabled = false; }
         }
         async function doLogin() {
@@ -319,10 +328,12 @@
             const b = $('loginBtn'); b.disabled = true;
             try {
                 if (!cfg) { // is device par GitHub abhi connect nahi hai
-                    if (u === GATE[0] && p === GATE[1]) { $('lPass').value = ''; return show('vSetup'); }
                     let ent = null;
                     try { const r = await fetch('clients.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) ent = ((await r.json()).clients || {})[u] || null; } catch (e) {}
-                    if (!ent) return showToast('Galat username/password ya is client ka login abhi enable nahi hua - admin se sampark karein');
+                    if (!ent) {
+                        if (u === GATE[0] && p === GATE[1]) { $('lPass').value = ''; return show('vSetup'); }
+                        return showToast('Galat username/password ya ye login abhi enable nahi hua - admin se sampark karein');
+                    }
                     let c; try { c = await decBlob(ent, p); } catch (e) { return showToast('Galat username ya password'); }
                     const er = await connect(c); if (er) return showToast(er);
                 }
@@ -330,6 +341,7 @@
                 const rec = db.admin && db.admin.user === u ? { ...db.admin, role: 'admin', name: 'Admin' } : (db.clients.find(c => c.user === u) ? { ...db.clients.find(c => c.user === u), role: 'client' } : null);
                 if (!rec || await hash(p, rec.salt) !== rec.hash) return showToast('Galat username ya password');
                 S = { role: rec.role, user: u, name: rec.name }; saveS(); $('lPass').value = ''; enter();
+                if (rec.role === 'admin') syncLogin(u, p);
             } catch (x) { showToast(x.message); } finally { b.disabled = false; }
         }
         function enter() {
@@ -433,7 +445,7 @@
                 if (await hash(o, DB.admin.salt) !== DB.admin.hash) return showToast(MSG.badpw);
                 const salt = crypto.randomUUID(), h = await hash(n, salt);
                 await mutate(db => { db.admin.salt = salt; db.admin.hash = h; }, 'Admin password');
-                $('oldPw').value = ''; $('newPw').value = ''; showToast('Password badal gaya');
+                $('oldPw').value = ''; $('newPw').value = ''; showToast('Password badal gaya'); syncLogin(DB.admin.user, n);
             } catch (x) { showToast(x.message); }
         }
 
