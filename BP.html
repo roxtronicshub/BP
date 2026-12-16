@@ -160,14 +160,14 @@
     <!-- Success Modal -->
     <div id="successModal" class="fixed inset-0 flex items-center justify-center z-[200] hidden modal-overlay p-4">
         <div class="bg-white rounded-[2.5rem] shadow-2xl max-w-md w-full overflow-hidden border border-teal-100">
-            <div class="brand-gradient p-10 text-center text-white relative">
+            <div class="brand-gradient p-8 sm:p-10 text-center text-white relative">
                 <h3 class="text-2xl font-black uppercase brand-font">Registration Success</h3>
                 <p class="text-emerald-100 text-xs font-bold uppercase tracking-[0.2em] opacity-90 mt-2">Saved to Cloud</p>
             </div>
-            <div class="p-10 text-center">
+            <div class="p-6 sm:p-10 text-center">
                 <p class="text-teal-600/70 mb-2 font-bold text-[10px] uppercase tracking-widest">Service Ticket ID</p>
-                <div class="bg-teal-50 border-2 border-dashed border-teal-200 p-6 rounded-3xl mb-8 shadow-inner">
-                    <span id="modalIdDisplay" class="text-3xl font-black text-teal-900 tracking-[0.1em] font-mono"></span>
+                <div class="bg-teal-50 border-2 border-dashed border-teal-200 px-3 py-5 sm:p-6 rounded-3xl mb-8 shadow-inner overflow-hidden">
+                    <span id="modalIdDisplay" class="block font-black text-teal-900 tracking-[0.04em] font-mono break-all leading-tight" style="font-size:clamp(1.05rem,5.6vw,1.875rem)"></span>
                 </div>
                 <button onclick="closeModal()" class="w-full bg-teal-900 text-white font-black py-5 rounded-2xl shadow-xl shadow-teal-900/20 uppercase tracking-widest brand-font transform active:scale-95 transition-all hover:bg-teal-800">Close Dashboard</button>
             </div>
