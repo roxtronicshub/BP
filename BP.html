@@ -89,6 +89,7 @@
                         <i class="block h-[2px] w-full bg-white rounded"></i><i class="block h-[2px] w-full bg-white rounded"></i><i class="block h-[2px] w-full bg-white rounded"></i>
                     </button>
                     <div id="menuDrop" class="hidden absolute right-0 top-full mt-3 w-56 bg-white text-teal-900 rounded-2xl shadow-2xl border border-teal-100 overflow-hidden z-[120] text-left normal-case">
+                        <button onclick="openPanel('pDev')" class="w-full text-left px-5 py-3 text-xs font-extrabold uppercase tracking-wider hover:bg-teal-50 border-b border-teal-50">&#129658; Device Catalog</button>
                         <button onclick="openPanel('pGh')" class="w-full text-left px-5 py-3 text-xs font-extrabold uppercase tracking-wider hover:bg-teal-50 border-b border-teal-50">&#9729; GitHub Settings</button>
                         <button onclick="openPanel('pCli')" class="w-full text-left px-5 py-3 text-xs font-extrabold uppercase tracking-wider hover:bg-teal-50 border-b border-teal-50">&#128101; Client Accounts</button>
                         <button onclick="openPanel('pPw')" class="w-full text-left px-5 py-3 text-xs font-extrabold uppercase tracking-wider hover:bg-teal-50">&#128273; Admin Password</button>
@@ -136,7 +137,7 @@
                     <div id="otherDeviceDiv" class="hidden"><label class="lbl">Machine Name</label><input id="otherDeviceName" class="inp" placeholder="e.g. ECG Machine"></div>
                     <div><label class="lbl">Customer Name</label><input id="cName" required class="inp"></div>
                     <div><label class="lbl">Customer Mobile</label><input id="cMobile" required type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" class="inp" placeholder="10 Digits" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)"></div>
-                    <div class="md:col-span-2"><label class="lbl">Brand/Model</label><input id="machineModel" required class="inp" placeholder="e.g. Omron M2"></div>
+                    <div class="md:col-span-2"><label class="lbl">Brand/Model</label><input id="machineModel" required class="inp" placeholder="e.g. Omron M2" list="modelList" autocomplete="off"><datalist id="modelList"></datalist></div>
                     <div class="md:col-span-2"><label class="lbl">Fault Description</label><textarea id="problem" rows="3" required class="inp"></textarea></div>
                     <div class="md:col-span-2 flex gap-3"><button id="devSubmit" type="submit" class="btn flex-1 !py-4">Submit Device</button><button id="devCancel" type="button" onclick="resetForm()" class="btn gry hidden">Cancel</button></div>
                 </form>
@@ -163,6 +164,15 @@
     <div id="settingsModal" class="fixed inset-0 flex items-center justify-center z-[200] hidden modal-overlay p-4" onclick="if(event.target===this)closePanel()">
         <div class="bg-white rounded-[2rem] shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-teal-100 p-8 relative">
             <button onclick="closePanel()" class="absolute top-5 right-6 text-teal-700 hover:text-red-500 text-xl font-black leading-none" aria-label="Close">&times;</button>
+            <div id="pDev" class="panel hidden">
+                <h2 class="h2">🩺 Device Catalog</h2>
+                <p class="text-xs text-teal-700/70 mb-4 leading-relaxed">Jo device type aur model yahan add/remove karoge, wo client ke form me apne aap aa/hat jayenge. Client model type karega to matching suggestions aayenge; match na ho to jo type kiya wahi chalega.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+                    <input id="catName" class="inp sm:col-span-2" placeholder="Naya device type (jaise ECG Machine)"><input id="catCode" class="inp" maxlength="4" placeholder="Code (optional)" style="text-transform:uppercase">
+                    <button class="btn sm:col-span-3 !py-4" onclick="addCat()">Add Device Type</button>
+                </div>
+                <div id="catList" class="space-y-4 max-h-[48vh] overflow-y-auto pr-1"></div>
+            </div>
             <div id="pGh" class="panel hidden">
                 <h2 class="h2">☁ GitHub Settings</h2>
                 <p class="text-xs text-teal-700/70 mb-4 leading-relaxed">Ye is device ki settings hain. Repo ya path badalne par naya (khaali) data file use hoga. Doosre devices ke liye neeche se setup link copy karein.</p>
@@ -221,7 +231,15 @@
         const nowStr = () => new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
         const GATE = ['admin', 'admin']; // fresh device par GitHub setup kholne wala login (sirf screen gate, source me dikhta hai)
         const MSG = { locked: 'Admin accept kar chuka hai - ab edit/delete nahi ho sakta', exists: 'Username pehle se hai', badpw: 'Purana password galat' };
-        let cfg = null, DB = { tickets: [], clients: [] }, S = null, editing = null;
+        const defaultCat = () => [{ c: 'BP', n: 'BP Monitor', m: [] }, { c: 'NB', n: 'Nebulizer', m: [] }, { c: 'OX', n: 'Oximeter', m: [] }, { c: 'OTH', n: 'Other Medical Device', m: [] }];
+        const normDb = db => {
+            db.tickets = db.tickets || []; db.clients = db.clients || [];
+            if (!Array.isArray(db.catalog) || !db.catalog.length) db.catalog = defaultCat();
+            db.catalog.forEach(c => { c.m = Array.isArray(c.m) ? c.m : []; });
+            if (!db.catalog.some(c => c.c === 'OTH')) db.catalog.push({ c: 'OTH', n: 'Other Medical Device', m: [] });
+            return db;
+        };
+        let cfg = null, DB = normDb({}), S = null, editing = null;
         try { cfg = JSON.parse(store.getItem('ct_cfg') || 'null'); S = JSON.parse(sessionStorage.getItem('ct_s') || 'null'); } catch (e) {}
         const saveS = () => { try { S ? sessionStorage.setItem('ct_s', JSON.stringify(S)) : sessionStorage.removeItem('ct_s'); } catch (e) {} };
 
@@ -229,9 +247,25 @@
         function showSuccessModal(id) { $('modalIdDisplay').innerText = id; $('successModal').classList.remove('hidden'); }
         function closeModal() { $('successModal').classList.add('hidden'); }
         const show = id => document.querySelectorAll('.v').forEach(e => e.classList.toggle('hidden', e.id !== id));
-        const kind = id => id.startsWith('OTH') ? 'Other' : ({ BP: 'BP Monitor', NB: 'Nebulizer', OX: 'Oximeter' }[id.slice(0, 2)] || 'Device');
+        const kind = id => { const c = id.split('/')[0], x = (DB.catalog || []).find(y => y.c === c); return x ? x.n : (({ BP: 'BP Monitor', NB: 'Nebulizer', OX: 'Oximeter', OTH: 'Other' })[c] || c); };
         const pill = s => { const l = (s || '').toLowerCase(); const c = (l.includes('reject') || l.includes('not repairable')) ? 'bg-red-100 text-red-800 border-red-200' : l.includes('pending') ? 'bg-yellow-100 text-yellow-800 border-yellow-200' : (l.includes('under repair') || l.includes('waiting')) ? 'bg-blue-100 text-blue-800 border-blue-200' : (l.includes('delivered') || l.includes('ready') || l === 'repaired') ? 'bg-teal-200 text-teal-900 border-teal-300' : 'bg-emerald-100 text-emerald-800 border-emerald-200'; return `<span class="pill ${c}">${esc(l.includes('pending') ? 'Awaiting admin' : s)}</span>`; };
-        function handleCategoryChange() { const o = $('deviceCategory').value === 'OTH'; $('otherDeviceDiv').classList.toggle('hidden', !o); $('otherDeviceName').required = o; }
+        function handleCategoryChange() { const o = $('deviceCategory').value === 'OTH'; $('otherDeviceDiv').classList.toggle('hidden', !o); $('otherDeviceName').required = o; fillModels(); }
+        // client form: device types + model suggestions admin ke catalog se
+        function fillCats() {
+            const sel = $('deviceCategory'); if (!sel || !DB.catalog) return;
+            const sig = DB.catalog.map(c => c.c + ':' + c.n).join('|');
+            if (sel.dataset.sig !== sig) {
+                const cur = sel.value; sel.innerHTML = DB.catalog.map(c => `<option value="${esc(c.c)}">${esc(c.n)}</option>`).join('');
+                if (DB.catalog.some(c => c.c === cur)) sel.value = cur; sel.dataset.sig = sig; handleCategoryChange();
+            }
+            fillModels();
+        }
+        function fillModels() {
+            const dl = $('modelList'); if (!dl || !DB.catalog) return;
+            const c = DB.catalog.find(x => x.c === $('deviceCategory').value), sig = c ? c.c + ':' + c.m.join('|') : '';
+            if (dl.dataset.sig === sig) return; dl.dataset.sig = sig;
+            dl.innerHTML = c && c.c !== 'OTH' ? c.m.map(m => `<option value="${esc(m)}">`).join('') : '';
+        }
 
         // ---- encoding + hashing ----
         const b64e = s => { const u = new TextEncoder().encode(s); let x = ''; for (let i = 0; i < u.length; i += 8192) x += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(x); };
@@ -264,11 +298,11 @@
         }
         async function load() {
             const r = await gh(fileUrl() + '?ref=' + encodeURIComponent(cfg.b));
-            if (r.code === 404) return { db: { tickets: [], clients: [] }, sha: null };
+            if (r.code === 404) return { db: normDb({}), sha: null };
             if (r.code === 401) throw new Error('Token galat ya expire ho gaya');
             if (r.code !== 200) throw new Error('GitHub error ' + r.code);
             if (r.json.content === undefined) throw new Error('Data file 1MB se badi ho gayi');
-            const txt = b64d(r.json.content).trim(); let db; try { db = txt ? JSON.parse(txt) : {}; } catch (e) { throw new Error('Data file (' + cfg.p + ') kharab hai - GitHub me us file ko {} se badal dein'); } db.tickets = db.tickets || []; db.clients = db.clients || [];
+            const txt = b64d(r.json.content).trim(); let db; try { db = txt ? JSON.parse(txt) : {}; } catch (e) { throw new Error('Data file (' + cfg.p + ') kharab hai - GitHub me us file ko {} se badal dein'); } normDb(db);
             return { db, sha: r.json.sha };
         }
         // fresh load -> fn(db) -> save. Conflict par dobara try (do log ek saath likhein to bhi data nahi tootta)
@@ -401,7 +435,7 @@
         document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenu(); closePanel(); } });
         function logoutHub() { lastSha = null; closePanel(); closeMenu(); $('menuWrap').classList.add('hidden'); S = null; saveS(); resetForm(); $('hubStatusInfo').classList.add('hidden'); show('vLogin'); }
         function forgetDevice() { if (!confirm('Is device se GitHub settings hata dein?')) return; store.removeItem('ct_cfg'); cfg = null; logoutHub(); }
-        const render = () => S && (S.role === 'admin' ? renderAdmin() : renderMine());
+        const render = () => S && (S.role === 'admin' ? renderAdmin() : (fillCats(), renderMine()));
         async function refresh() { try { const r = await load(); DB = r.db; lastSha = r.sha; render(); } catch (e) { showToast(e.message); } }
         // ---- auto refresh: har 10 sec me chupke se check, data badla ho tabhi table update ----
         let lastSha = null, polling = false;
@@ -427,7 +461,7 @@
         const tdc = (l, h, c = '') => `<td class="td ${c}" data-label="${l}"><div class="cv">${h}</div></td>`;
         function renderMine() {
             const list = DB.tickets.filter(t => t.client === S.user && match(t, $('fMine').value)).reverse();
-            $('myBody').innerHTML = list.length ? list.map(t => `<tr class="rrow border-b border-teal-50">${tdc('ID', esc(t.id), 'idc font-mono font-bold text-teal-700')}${tdc('Customer', `<b>${esc(t.name)}</b><br><span class="text-xs text-slate-500">${esc(t.mobile)}</span>`)}${tdc('Device', `${esc(kind(t.id))}<br><span class="text-xs">${esc(t.model)}</span>`)}${tdc('Status', pill(t.status) + (t.upd && !EDITABLE.includes(t.status) ? `<br><span class="text-[10px] text-slate-400">Updated: ${esc(t.upd)}</span>` : ''))}${tdc('Action', EDITABLE.includes(t.status) ? `<div class="btns"><button class="btn gry" data-act="edit" data-id="${esc(t.id)}">Edit</button><button class="btn red" data-act="del" data-id="${esc(t.id)}">Delete</button></div>` : '<span class="text-xs font-bold text-teal-700">🔒 Locked</span>', 'act')}</tr>`).join('') : '<tr><td colspan="5" class="td emp text-center text-teal-600/50">Koi device nahi</td></tr>';
+            $('myBody').innerHTML = list.length ? list.map(t => `<tr class="rrow border-b border-teal-50">${tdc('ID', esc(t.id), 'idc font-mono font-bold text-teal-700')}${tdc('Customer', `<b>${esc(t.name)}</b><br><span class="text-xs text-slate-500">${esc(t.mobile)}</span>`)}${tdc('Device', `${esc(t.cat || kind(t.id))}<br><span class="text-xs">${esc(t.model)}</span>`)}${tdc('Status', pill(t.status) + (t.upd && !EDITABLE.includes(t.status) ? `<br><span class="text-[10px] text-slate-400">Updated: ${esc(t.upd)}</span>` : ''))}${tdc('Action', EDITABLE.includes(t.status) ? `<div class="btns"><button class="btn gry" data-act="edit" data-id="${esc(t.id)}">Edit</button><button class="btn red" data-act="del" data-id="${esc(t.id)}">Delete</button></div>` : '<span class="text-xs font-bold text-teal-700">🔒 Locked</span>', 'act')}</tr>`).join('') : '<tr><td colspan="5" class="td emp text-center text-teal-600/50">Koi device nahi</td></tr>';
         }
         function fields(cat) {
             const v = id => $(id).value.replace(/[\u0000-\u001f<>]/g, ' ').trim(), f = { name: v('cName').slice(0, 80), mobile: $('cMobile').value.replace(/\D/g, ''), model: v('machineModel').slice(0, 120), problem: v('problem').slice(0, 500) }, other = v('otherDeviceName').slice(0, 60);
@@ -438,7 +472,9 @@
         function startEdit(id) {
             const t = DB.tickets.find(x => x.id === id); if (!t) return; editing = id;
             const m = t.model.match(/^\[(.*?)\]\s*(.*)$/);
-            $('deviceCategory').value = id.split('/')[0]; $('deviceCategory').disabled = true; handleCategoryChange();
+            const code = id.split('/')[0], sel = $('deviceCategory');
+            if (![...sel.options].some(o => o.value === code)) sel.add(new Option(t.cat || kind(id), code));
+            sel.value = code; sel.disabled = true; handleCategoryChange();
             $('otherDeviceName').value = m ? m[1] : ''; $('machineModel').value = m ? m[2] : t.model;
             $('cName').value = t.name; $('cMobile').value = t.mobile; $('problem').value = t.problem;
             $('devTitle').textContent = 'Edit Device ' + id; $('devSubmit').textContent = 'Save Changes'; $('devCancel').classList.remove('hidden');
@@ -457,7 +493,8 @@
                     const nid = await mutate(db => {
                         const d = new Date(), p = n => String(n).padStart(2, '0'), base = `${cat}/${d.getFullYear()}/${p(d.getMonth() + 1)}${p(d.getDate())}/`;
                         const n = db.tickets.filter(t => t.id.startsWith(base)).reduce((m, t) => Math.max(m, +t.id.split('/').pop()), 0) + 1, nid = base + String(n).padStart(3, '0');
-                        db.tickets.push({ id: nid, date: d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), client: S.user, clientName: S.name, status: 'Pending Acceptance', ...f });
+                        if (!db.catalog.some(c => c.c === cat)) throw new Error('Ye device type ab available nahi hai - page refresh karein');
+                        db.tickets.push({ id: nid, cat: (db.catalog.find(c => c.c === cat) || {}).n, date: d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), client: S.user, clientName: S.name, status: 'Pending Acceptance', ...f });
                         return nid;
                     }, nid => 'Add ' + nid);
                     showSuccessModal(nid);
@@ -475,10 +512,49 @@
             const opts = (STATUSES.includes(t.status) ? STATUSES : [t.status, ...STATUSES]).map(x => `<option${x === t.status ? ' selected' : ''}>${esc(x)}</option>`).join('');
             return `<div class="btns"><select class="inp !py-2 !w-auto min-w-[11rem] text-xs font-bold uppercase" data-setstatus="${esc(id)}">${opts}</select>${abtn('unaccept', id, 'gry', 'Unaccept')}${abtn('adel', id, 'red', '🗑 Delete')}</div>`;
         }
+        function renderCatalog() {
+            const el = $('catList'); if (!el) return;
+            const keep = {}; el.querySelectorAll('[data-mi]').forEach(i => keep[i.dataset.mi] = i.value);
+            const ae = document.activeElement, act = ae && ae.dataset ? ae.dataset.mi : null;
+            el.innerHTML = DB.catalog.map(c => `<div class="border border-teal-100 rounded-2xl p-4 bg-teal-50/30">
+                <div class="flex justify-between items-center gap-2 mb-3"><b class="text-sm text-teal-900">${esc(c.n)} <span class="text-[10px] font-mono text-teal-600">${esc(c.c)}</span></b>${c.c !== 'OTH' ? `<button class="btn red !py-2" data-act="catDel" data-id="${esc(c.c)}">Remove</button>` : '<span class="text-[10px] font-bold text-slate-400 uppercase">fixed</span>'}</div>
+                ${c.c === 'OTH' ? '<p class="text-xs text-teal-700/60">Isme client khud machine ka naam likhta hai.</p>' : `<div class="flex flex-wrap gap-2">${c.m.length ? c.m.map(m => `<span class="inline-flex items-center gap-1 bg-white border border-teal-100 text-teal-800 text-xs font-bold rounded-full pl-3 pr-1 py-1">${esc(m)}<button class="w-5 h-5 rounded-full hover:bg-red-100 text-red-500 leading-none" data-act="modelDel" data-id="${esc(c.c)}" data-m="${esc(m)}" aria-label="Remove model">&times;</button></span>`).join('') : '<span class="text-xs text-teal-600/60">Abhi koi model nahi</span>'}</div>
+                <div class="flex gap-2 mt-3"><input data-mi="${esc(c.c)}" class="inp !py-2 flex-1 min-w-0" placeholder="Model add karein (comma se kai)" onkeydown="if(event.key==='Enter'){event.preventDefault();addModels('${esc(c.c)}')}"><button class="btn !py-2" onclick="addModels('${esc(c.c)}')">Add</button></div>`}
+            </div>`).join('');
+            el.querySelectorAll('[data-mi]').forEach(i => { if (keep[i.dataset.mi]) i.value = keep[i.dataset.mi]; });
+            if (act) { const n = el.querySelector(`[data-mi="${act}"]`); if (n) n.focus(); }
+        }
+        const cleanTxt = v => v.replace(/[\u0000-\u001f<>]/g, ' ').trim();
+        async function addCat() {
+            const name = cleanTxt($('catName').value).slice(0, 40); let code = $('catCode').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+            if (!name) return showToast('Device type ka naam daalein');
+            if (!code) code = name.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 3);
+            if (code.length < 2) return showToast('Code 2-4 letters/digits ka rakhein');
+            try {
+                await mutate(db => {
+                    if (db.catalog.some(c => c.c === code)) throw new Error('Ye code pehle se hai - alag code daalein');
+                    if (db.catalog.some(c => c.n.toLowerCase() === name.toLowerCase())) throw new Error('Ye device type pehle se hai');
+                    const i = db.catalog.findIndex(c => c.c === 'OTH'); db.catalog.splice(i < 0 ? db.catalog.length : i, 0, { c: code, n: name, m: [] });
+                }, 'Add device type');
+                $('catName').value = ''; $('catCode').value = ''; showToast('Device type add ho gaya'); render();
+            } catch (x) { showToast(x.message); }
+        }
+        async function addModels(code) {
+            const inp = document.querySelector(`[data-mi="${code}"]`); if (!inp) return;
+            const list = inp.value.split(/[,\n]/).map(x => cleanTxt(x).slice(0, 60)).filter(Boolean); if (!list.length) return;
+            try {
+                await mutate(db => {
+                    const c = db.catalog.find(x => x.c === code); if (!c) throw new Error('Device type nahi mila');
+                    list.forEach(m => { if (!c.m.some(y => y.toLowerCase() === m.toLowerCase())) c.m.push(m); }); c.m.sort((a, b) => a.localeCompare(b));
+                }, 'Add models');
+                inp.value = ''; showToast('Model add ho gaya'); render();
+            } catch (x) { showToast(x.message); }
+        }
         function renderAdmin() {
+            renderCatalog();
             $('pendCount').textContent = DB.tickets.filter(t => t.status === 'Pending Acceptance').length + ' PENDING';
             const list = DB.tickets.filter(t => match(t, $('fAll').value)).reverse();
-            $('adminBody').innerHTML = list.length ? list.map(t => `<tr class="rrow border-b border-teal-50">${tdc('ID', esc(t.id), 'idc font-mono font-bold text-teal-700')}${tdc('Client', esc(t.clientName))}${tdc('Customer', `<b>${esc(t.name)}</b><br><span class="text-xs">${esc(t.mobile)}</span>`)}${tdc('Device', `${esc(t.model)}<br><span class="text-xs text-slate-500">${esc(t.problem)}</span>`)}${tdc('Action', adminActions(t), 'act')}</tr>`).join('') : '<tr><td colspan="5" class="td emp text-center text-teal-600/50">Koi ticket nahi</td></tr>';
+            $('adminBody').innerHTML = list.length ? list.map(t => `<tr class="rrow border-b border-teal-50">${tdc('ID', esc(t.id), 'idc font-mono font-bold text-teal-700')}${tdc('Client', esc(t.clientName))}${tdc('Customer', `<b>${esc(t.name)}</b><br><span class="text-xs">${esc(t.mobile)}</span>`)}${tdc('Device', `<span class="text-[10px] font-black uppercase tracking-wider text-teal-600">${esc(t.cat || kind(t.id))}</span><br>${esc(t.model)}<br><span class="text-xs text-slate-500">${esc(t.problem)}</span>`)}${tdc('Action', adminActions(t), 'act')}</tr>`).join('') : '<tr><td colspan="5" class="td emp text-center text-teal-600/50">Koi ticket nahi</td></tr>';
             $('cliList').innerHTML = DB.clients.length ? DB.clients.map(c => `<div class="flex justify-between items-center py-3 border-b border-teal-50"><span><b>${esc(c.name)}</b> <span class="text-xs text-slate-500">@${esc(c.user)}</span></span><button class="btn red" data-act="rmClient" data-id="${esc(c.user)}">Remove</button></div>`).join('') : '<p class="text-xs text-teal-600/60">Abhi koi client nahi</p>';
         }
         function fillGh() { $('ghOwner').value = cfg.o; $('ghRepo').value = cfg.r; $('ghBranch').value = cfg.b; $('ghPath').value = cfg.p; $('ghToken').value = ''; $('ghToken').placeholder = 'Token saved ✓ (naya daalne par hi badlega)'; }
@@ -515,19 +591,22 @@
 
         // ---- table buttons ----
         document.addEventListener('click', async e => {
-            const b = e.target.closest('[data-act]'); if (!b || !S) return; const { act, id } = b.dataset;
+            const b = e.target.closest('[data-act]'); if (!b || !S) return; const { act, id, m } = b.dataset;
             if (act === 'edit') return startEdit(id);
-            if (['accept', 'reject', 'rmClient', 'adel', 'unaccept'].includes(act) && S.role !== 'admin') return;
+            if (['accept', 'reject', 'rmClient', 'adel', 'unaccept', 'catDel', 'modelDel'].includes(act) && S.role !== 'admin') return;
             if (act === 'del' && !confirm('Ye device request delete karein?')) return;
             if (act === 'accept' && !confirm('Accept karne ke baad client edit/delete nahi kar payega. Pakka?')) return;
             if (act === 'adel' && !confirm('Ye entry (' + id + ') hamesha ke liye delete ho jayegi. Pakka?')) return;
             if (act === 'unaccept' && !confirm('Is entry ko wapas Pending kar dein? Client phir edit/delete kar payega, aur aap baad me dobara Accept kar sakte hain.')) return;
+            if (act === 'catDel' && !confirm('Ye device type hata dein? (purane tickets rahenge, naye client ise nahi chun payenge)')) return;
             if (act === 'rmClient' && !confirm('Is client ka login hata dein? (uske tickets rahenge)')) return;
             b.disabled = true;
             try {
                 if (act === 'del') { await mutate(db => { const i = db.tickets.findIndex(t => t.id === id && t.client === S.user); if (i < 0) throw new Error('Record nahi mila'); if (!EDITABLE.includes(db.tickets[i].status)) throw new Error(MSG.locked); db.tickets.splice(i, 1); }, 'Delete ' + id); if (editing === id) resetForm(); }
                 else if (act === 'adel') await mutate(db => { const n = db.tickets.length; db.tickets = db.tickets.filter(t => t.id !== id); if (db.tickets.length === n) throw new Error('Record nahi mila'); }, 'Admin delete ' + id);
                 else if (act === 'unaccept') await mutate(db => { const t = db.tickets.find(x => x.id === id); if (!t || t.status === 'Pending Acceptance') throw new Error('Ticket pehle se pending hai'); t.status = 'Pending Acceptance'; t.upd = nowStr(); }, 'Back to pending ' + id);
+                else if (act === 'catDel') await mutate(db => { if (id === 'OTH') throw new Error('Other hata nahi sakte'); db.catalog = db.catalog.filter(c => c.c !== id); }, 'Remove device type');
+                else if (act === 'modelDel') await mutate(db => { const c = db.catalog.find(x => x.c === id); if (c) c.m = c.m.filter(y => y !== m); }, 'Remove model');
                 else if (act === 'rmClient') { await mutate(db => { db.clients = db.clients.filter(c => c.user !== id); }, 'Remove client'); try { await pubMutate(m => { delete m.clients[id]; }); } catch (x) {} }
                 else await mutate(db => { const t = db.tickets.find(x => x.id === id && x.status === 'Pending Acceptance'); if (!t) throw new Error('Ticket ab pending nahi hai'); t.status = act === 'accept' ? 'Accepted for repair' : 'Rejected'; t.upd = nowStr(); }, 'Status ' + id);
                 showToast(act === 'adel' ? 'Entry delete ho gayi' : act === 'unaccept' ? 'Wapas Pending ho gayi' : 'Done'); render();
