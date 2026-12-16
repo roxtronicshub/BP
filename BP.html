@@ -35,6 +35,28 @@
         .td{padding:1rem 1.25rem;font-size:13px}
         .pill{display:inline-block;padding:.35rem .7rem;border-radius:.75rem;font-size:9px;font-weight:900;text-transform:uppercase;border:1px solid;white-space:nowrap}
         .h2{font-size:1.15rem;font-weight:700;color:#134e4a;text-transform:uppercase;margin-bottom:1.25rem}
+
+        /* ---- tables: desktop alignment + mobile card layout ---- */
+        .cv{display:block}
+        .rtable td{vertical-align:middle}
+        .rtable .btns{display:flex;gap:.5rem;flex-wrap:wrap;align-items:center}
+        @media (min-width:768px){.rtable td.idc,.rtable td.act{white-space:nowrap}}
+        @media (max-width:767px){
+            main{padding-top:1.25rem!important;padding-bottom:2rem!important}
+            .card{padding:1.25rem;border-radius:1.5rem}
+            .rtable,.rtable tbody,.rtable tr{display:block;width:100%}
+            .rtable thead{display:none}
+            .rtable tr.rrow{width:auto;margin:.85rem;padding:.35rem 1rem;border:1px solid #ccfbf1;border-radius:1.25rem;background:#fff;box-shadow:0 6px 12px -6px rgba(6,78,59,.12)}
+            .rtable td{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;padding:.65rem 0;border-bottom:1px dashed #d5f0ea;font-size:13px}
+            .rtable td:last-child{border-bottom:0}
+            .rtable td::before{content:attr(data-label);flex:0 0 5.2rem;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.08em;color:#0d9488;padding-top:.2rem}
+            .rtable .cv{text-align:right;min-width:0;word-break:break-word}
+            .rtable td.act{display:block;padding-top:.8rem}
+            .rtable td.act::before,.rtable td.emp::before{display:none}
+            .rtable td.act .btns .btn{flex:1;text-align:center}
+            .rtable td.act select{width:100%!important}
+            .rtable td.emp{display:block;text-align:center}
+        }
     </style>
 </head>
 <body class="min-h-screen text-slate-800">
@@ -111,19 +133,19 @@
                 </form>
             </div>
             <div class="card !p-0 overflow-hidden">
-                <div class="p-5 border-b border-teal-50 bg-teal-50/50 flex justify-between items-center gap-3"><span class="text-xs font-black text-teal-800 uppercase tracking-widest">My Devices <span class="font-medium normal-case tracking-normal text-teal-600">(accept ke baad lock)</span></span><span class="flex gap-2"><input id="fMine" class="inp !py-2 !w-44" placeholder="Search..." oninput="renderMine()"><button onclick="refresh()" class="btn gry !py-2">↻</button></span></div>
-                <div class="overflow-x-auto"><table class="w-full"><thead><tr class="bg-white border-b border-teal-100 text-teal-600"><th class="th">ID</th><th class="th">Customer</th><th class="th">Device</th><th class="th">Status</th><th class="th">Action</th></tr></thead><tbody id="myBody"></tbody></table></div>
+                <div class="p-5 border-b border-teal-50 bg-teal-50/50 flex flex-wrap justify-between items-center gap-3"><span class="text-xs font-black text-teal-800 uppercase tracking-widest">My Devices <span class="block sm:inline mt-1 sm:mt-0 font-medium normal-case tracking-normal text-teal-600">(accept ke baad lock)</span></span><span class="flex gap-2 w-full sm:w-auto"><input id="fMine" class="inp !py-2 flex-1 min-w-0 sm:!w-44" placeholder="Search..." oninput="renderMine()"><button onclick="refresh()" class="btn gry !py-2">↻</button></span></div>
+                <div class="overflow-x-auto"><table class="w-full rtable"><thead><tr class="bg-white border-b border-teal-100 text-teal-600"><th class="th">ID</th><th class="th">Customer</th><th class="th">Device</th><th class="th">Status</th><th class="th">Action</th></tr></thead><tbody id="myBody"></tbody></table></div>
             </div>
         </div>
 
         <!-- ADMIN -->
         <div id="vAdmin" class="v hidden space-y-8">
             <div class="card !p-0 overflow-hidden">
-                <div class="p-5 border-b border-teal-50 bg-teal-50/50 flex justify-between items-center gap-3">
+                <div class="p-5 border-b border-teal-50 bg-teal-50/50 flex flex-wrap justify-between items-center gap-3">
                     <span class="text-xs font-black text-teal-800 uppercase tracking-widest">All Device Requests</span>
-                    <span class="flex items-center gap-2"><span id="pendCount" class="bg-yellow-400 text-yellow-900 text-[10px] font-black px-3 py-1 rounded-full">0 PENDING</span><input id="fAll" class="inp !py-2 !w-44" placeholder="Search..." oninput="renderAdmin()"><button onclick="refresh()" class="btn gry !py-2">↻</button></span>
+                    <span class="flex flex-wrap items-center gap-2 w-full sm:w-auto"><span id="pendCount" class="bg-yellow-400 text-yellow-900 text-[10px] font-black px-3 py-1 rounded-full">0 PENDING</span><input id="fAll" class="inp !py-2 flex-1 min-w-0 sm:!w-44" placeholder="Search..." oninput="renderAdmin()"><button onclick="refresh()" class="btn gry !py-2">↻</button></span>
                 </div>
-                <div class="overflow-x-auto"><table class="w-full"><thead><tr class="bg-white border-b border-teal-100 text-teal-600"><th class="th">ID</th><th class="th">Client</th><th class="th">Customer</th><th class="th">Device</th><th class="th">Action</th></tr></thead><tbody id="adminBody"></tbody></table></div>
+                <div class="overflow-x-auto"><table class="w-full rtable"><thead><tr class="bg-white border-b border-teal-100 text-teal-600"><th class="th">ID</th><th class="th">Client</th><th class="th">Customer</th><th class="th">Device</th><th class="th">Action</th></tr></thead><tbody id="adminBody"></tbody></table></div>
             </div>
         </div>
     </main>
@@ -182,6 +204,9 @@
         const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
         const store = (() => { try { localStorage.setItem('_t', '1'); localStorage.removeItem('_t'); return localStorage; } catch (e) { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => m[k] = v, removeItem: k => delete m[k] }; } })();
         const EDITABLE = ['Pending Acceptance', 'Rejected'];
+        // accept ke baad admin ye status badal sakta hai, client ko wahi dikhta hai
+        const STATUSES = ['Accepted for repair', 'Under repair', 'Waiting for parts', 'Repaired', 'Ready for delivery', 'Delivered', 'Not repairable'];
+        const nowStr = () => new Date().toLocaleString('en-GB', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
         const GATE = ['admin', 'admin']; // fresh device par GitHub setup kholne wala login (sirf screen gate, source me dikhta hai)
         const MSG = { locked: 'Admin accept kar chuka hai - ab edit/delete nahi ho sakta', exists: 'Username pehle se hai', badpw: 'Purana password galat' };
         let cfg = null, DB = { tickets: [], clients: [] }, S = null, editing = null;
@@ -193,7 +218,7 @@
         function closeModal() { $('successModal').classList.add('hidden'); }
         const show = id => document.querySelectorAll('.v').forEach(e => e.classList.toggle('hidden', e.id !== id));
         const kind = id => id.startsWith('OTH') ? 'Other' : ({ BP: 'BP Monitor', NB: 'Nebulizer', OX: 'Oximeter' }[id.slice(0, 2)] || 'Device');
-        const pill = s => { const l = (s || '').toLowerCase(); const c = l.includes('reject') ? 'bg-red-100 text-red-800 border-red-200' : l.includes('pending') ? 'bg-yellow-100 text-yellow-800 border-yellow-200' : 'bg-emerald-100 text-emerald-800 border-emerald-200'; return `<span class="pill ${c}">${esc(l.includes('pending') ? 'Awaiting admin' : s)}</span>`; };
+        const pill = s => { const l = (s || '').toLowerCase(); const c = (l.includes('reject') || l.includes('not repairable')) ? 'bg-red-100 text-red-800 border-red-200' : l.includes('pending') ? 'bg-yellow-100 text-yellow-800 border-yellow-200' : (l.includes('under repair') || l.includes('waiting')) ? 'bg-blue-100 text-blue-800 border-blue-200' : (l.includes('delivered') || l.includes('ready') || l === 'repaired') ? 'bg-teal-200 text-teal-900 border-teal-300' : 'bg-emerald-100 text-emerald-800 border-emerald-200'; return `<span class="pill ${c}">${esc(l.includes('pending') ? 'Awaiting admin' : s)}</span>`; };
         function handleCategoryChange() { const o = $('deviceCategory').value === 'OTH'; $('otherDeviceDiv').classList.toggle('hidden', !o); $('otherDeviceName').required = o; }
 
         // ---- encoding + hashing ----
@@ -366,7 +391,7 @@
         function forgetDevice() { if (!confirm('Is device se GitHub settings hata dein?')) return; store.removeItem('ct_cfg'); cfg = null; logoutHub(); }
         const render = () => S && (S.role === 'admin' ? renderAdmin() : renderMine());
         async function refresh() { try { const r = await load(); DB = r.db; lastSha = r.sha; render(); } catch (e) { showToast(e.message); } }
-        // ---- auto refresh: har 15 sec me chupke se check, data badla ho tabhi table update ----
+        // ---- auto refresh: har 10 sec me chupke se check, data badla ho tabhi table update ----
         let lastSha = null, polling = false;
         async function autoRefresh() {
             if (!S || !cfg || document.hidden || polling) return;
@@ -375,7 +400,8 @@
             try {
                 const { db, sha } = await load();
                 if (sha !== lastSha) {
-                    const old = new Set(DB.tickets.map(t => t.id)); lastSha = sha; DB = db; render();
+                    const old = new Set(DB.tickets.map(t => t.id)), oldSt = Object.fromEntries(DB.tickets.map(t => [t.id, t.status])); lastSha = sha; DB = db; render();
+                    if (S.role === 'client') { const ch = db.tickets.filter(t => t.client === S.user && oldSt[t.id] && oldSt[t.id] !== t.status); if (ch.length) showToast(ch[0].id + ': ' + ch[0].status); }
                     if (S.role === 'admin') { const n = db.tickets.filter(t => !old.has(t.id)).length; if (n) showToast(n + ' nayi request aayi'); }
                 }
             } catch (e) {} finally { polling = false; }
@@ -386,9 +412,10 @@
         const match = (t, q) => !q || [t.id, t.name, t.mobile, t.model, t.clientName].join(' ').toLowerCase().includes(q.toLowerCase());
 
         // ---- client ----
+        const tdc = (l, h, c = '') => `<td class="td ${c}" data-label="${l}"><div class="cv">${h}</div></td>`;
         function renderMine() {
             const list = DB.tickets.filter(t => t.client === S.user && match(t, $('fMine').value)).reverse();
-            $('myBody').innerHTML = list.length ? list.map(t => `<tr class="border-b border-teal-50"><td class="td font-mono font-bold text-teal-700">${esc(t.id)}</td><td class="td"><b>${esc(t.name)}</b><br><span class="text-xs text-slate-500">${esc(t.mobile)}</span></td><td class="td">${esc(kind(t.id))}<br><span class="text-xs">${esc(t.model)}</span></td><td class="td">${pill(t.status)}</td><td class="td">${EDITABLE.includes(t.status) ? `<button class="btn gry" data-act="edit" data-id="${esc(t.id)}">Edit</button> <button class="btn red" data-act="del" data-id="${esc(t.id)}">Delete</button>` : '<span class="text-xs font-bold text-teal-700">🔒 Locked</span>'}</td></tr>`).join('') : '<tr><td colspan="5" class="td text-center text-teal-600/50">Koi device nahi</td></tr>';
+            $('myBody').innerHTML = list.length ? list.map(t => `<tr class="rrow border-b border-teal-50">${tdc('ID', esc(t.id), 'idc font-mono font-bold text-teal-700')}${tdc('Customer', `<b>${esc(t.name)}</b><br><span class="text-xs text-slate-500">${esc(t.mobile)}</span>`)}${tdc('Device', `${esc(kind(t.id))}<br><span class="text-xs">${esc(t.model)}</span>`)}${tdc('Status', pill(t.status) + (t.upd && !EDITABLE.includes(t.status) ? `<br><span class="text-[10px] text-slate-400">Updated: ${esc(t.upd)}</span>` : ''))}${tdc('Action', EDITABLE.includes(t.status) ? `<div class="btns"><button class="btn gry" data-act="edit" data-id="${esc(t.id)}">Edit</button><button class="btn red" data-act="del" data-id="${esc(t.id)}">Delete</button></div>` : '<span class="text-xs font-bold text-teal-700">🔒 Locked</span>', 'act')}</tr>`).join('') : '<tr><td colspan="5" class="td emp text-center text-teal-600/50">Koi device nahi</td></tr>';
         }
         function fields(cat) {
             const v = id => $(id).value.replace(/[\u0000-\u001f<>]/g, ' ').trim(), f = { name: v('cName').slice(0, 80), mobile: $('cMobile').value.replace(/\D/g, ''), model: v('machineModel').slice(0, 120), problem: v('problem').slice(0, 500) }, other = v('otherDeviceName').slice(0, 60);
@@ -431,7 +458,7 @@
         function renderAdmin() {
             $('pendCount').textContent = DB.tickets.filter(t => t.status === 'Pending Acceptance').length + ' PENDING';
             const list = DB.tickets.filter(t => match(t, $('fAll').value)).reverse();
-            $('adminBody').innerHTML = list.length ? list.map(t => `<tr class="border-b border-teal-50"><td class="td font-mono font-bold text-teal-700">${esc(t.id)}</td><td class="td">${esc(t.clientName)}</td><td class="td"><b>${esc(t.name)}</b><br><span class="text-xs">${esc(t.mobile)}</span></td><td class="td">${esc(t.model)}<br><span class="text-xs text-slate-500">${esc(t.problem)}</span></td><td class="td">${t.status === 'Pending Acceptance' ? `<button class="btn grn" data-act="accept" data-id="${esc(t.id)}">Accept</button> <button class="btn red" data-act="reject" data-id="${esc(t.id)}">Reject</button>` : pill(t.status)}</td></tr>`).join('') : '<tr><td colspan="5" class="td text-center text-teal-600/50">Koi ticket nahi</td></tr>';
+            $('adminBody').innerHTML = list.length ? list.map(t => `<tr class="rrow border-b border-teal-50">${tdc('ID', esc(t.id), 'idc font-mono font-bold text-teal-700')}${tdc('Client', esc(t.clientName))}${tdc('Customer', `<b>${esc(t.name)}</b><br><span class="text-xs">${esc(t.mobile)}</span>`)}${tdc('Device', `${esc(t.model)}<br><span class="text-xs text-slate-500">${esc(t.problem)}</span>`)}${tdc('Action', t.status === 'Pending Acceptance' ? `<div class="btns"><button class="btn grn" data-act="accept" data-id="${esc(t.id)}">Accept</button><button class="btn red" data-act="reject" data-id="${esc(t.id)}">Reject</button></div>` : t.status === 'Rejected' ? pill(t.status) : `<select class="inp !py-2 !w-auto min-w-[11rem] text-xs font-bold uppercase" data-setstatus="${esc(t.id)}">${(STATUSES.includes(t.status) ? STATUSES : [t.status, ...STATUSES]).map(x => `<option${x === t.status ? ' selected' : ''}>${esc(x)}</option>`).join('')}</select>`, 'act')}</tr>`).join('') : '<tr><td colspan="5" class="td emp text-center text-teal-600/50">Koi ticket nahi</td></tr>';
             $('cliList').innerHTML = DB.clients.length ? DB.clients.map(c => `<div class="flex justify-between items-center py-3 border-b border-teal-50"><span><b>${esc(c.name)}</b> <span class="text-xs text-slate-500">@${esc(c.user)}</span></span><button class="btn red" data-act="rmClient" data-id="${esc(c.user)}">Remove</button></div>`).join('') : '<p class="text-xs text-teal-600/60">Abhi koi client nahi</p>';
         }
         function fillGh() { $('ghOwner').value = cfg.o; $('ghRepo').value = cfg.r; $('ghBranch').value = cfg.b; $('ghPath').value = cfg.p; $('ghToken').value = ''; $('ghToken').placeholder = 'Token saved ✓ (naya daalne par hi badlega)'; }
@@ -478,9 +505,17 @@
             try {
                 if (act === 'del') { await mutate(db => { const i = db.tickets.findIndex(t => t.id === id && t.client === S.user); if (i < 0) throw new Error('Record nahi mila'); if (!EDITABLE.includes(db.tickets[i].status)) throw new Error(MSG.locked); db.tickets.splice(i, 1); }, 'Delete ' + id); if (editing === id) resetForm(); }
                 else if (act === 'rmClient') { await mutate(db => { db.clients = db.clients.filter(c => c.user !== id); }, 'Remove client'); try { await pubMutate(m => { delete m.clients[id]; }); } catch (x) {} }
-                else await mutate(db => { const t = db.tickets.find(x => x.id === id && x.status === 'Pending Acceptance'); if (!t) throw new Error('Ticket ab pending nahi hai'); t.status = act === 'accept' ? 'Accepted for repair' : 'Rejected'; }, 'Status ' + id);
+                else await mutate(db => { const t = db.tickets.find(x => x.id === id && x.status === 'Pending Acceptance'); if (!t) throw new Error('Ticket ab pending nahi hai'); t.status = act === 'accept' ? 'Accepted for repair' : 'Rejected'; t.upd = nowStr(); }, 'Status ' + id);
                 showToast('Done'); render();
             } catch (x) { showToast(x.message); refresh(); } finally { b.disabled = false; }
+        });
+        document.addEventListener('change', async e => {
+            const sel = e.target.closest('select[data-setstatus]'); if (!sel || !S || S.role !== 'admin') return;
+            const id = sel.dataset.setstatus, val = sel.value; sel.disabled = true;
+            try {
+                await mutate(db => { const t = db.tickets.find(x => x.id === id); if (!t) throw new Error('Record nahi mila'); if (!STATUSES.includes(val) || EDITABLE.includes(t.status)) throw new Error('Is ticket ka status abhi badal nahi sakte'); t.status = val; t.upd = nowStr(); }, 'Status ' + id + ' -> ' + val);
+                showToast('Status update ho gaya: ' + val); render();
+            } catch (x) { showToast(x.message); refresh(); } finally { sel.disabled = false; }
         });
         init();
     </script>
