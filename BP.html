@@ -362,10 +362,27 @@
         function closePanel() { $('settingsModal').classList.add('hidden'); }
         document.addEventListener('click', e => { if (!e.target.closest('#menuWrap')) closeMenu(); });
         document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenu(); closePanel(); } });
-        function logoutHub() { closePanel(); closeMenu(); $('menuWrap').classList.add('hidden'); S = null; saveS(); resetForm(); $('hubStatusInfo').classList.add('hidden'); show('vLogin'); }
+        function logoutHub() { lastSha = null; closePanel(); closeMenu(); $('menuWrap').classList.add('hidden'); S = null; saveS(); resetForm(); $('hubStatusInfo').classList.add('hidden'); show('vLogin'); }
         function forgetDevice() { if (!confirm('Is device se GitHub settings hata dein?')) return; store.removeItem('ct_cfg'); cfg = null; logoutHub(); }
         const render = () => S && (S.role === 'admin' ? renderAdmin() : renderMine());
-        async function refresh() { try { DB = (await load()).db; render(); } catch (e) { showToast(e.message); } }
+        async function refresh() { try { const r = await load(); DB = r.db; lastSha = r.sha; render(); } catch (e) { showToast(e.message); } }
+        // ---- auto refresh: har 15 sec me chupke se check, data badla ho tabhi table update ----
+        let lastSha = null, polling = false;
+        async function autoRefresh() {
+            if (!S || !cfg || document.hidden || polling) return;
+            if ($('vAdmin').classList.contains('hidden') && $('vClient').classList.contains('hidden')) return;
+            polling = true;
+            try {
+                const { db, sha } = await load();
+                if (sha !== lastSha) {
+                    const old = new Set(DB.tickets.map(t => t.id)); lastSha = sha; DB = db; render();
+                    if (S.role === 'admin') { const n = db.tickets.filter(t => !old.has(t.id)).length; if (n) showToast(n + ' nayi request aayi'); }
+                }
+            } catch (e) {} finally { polling = false; }
+        }
+        setInterval(autoRefresh, 10000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) autoRefresh(); });
+        window.addEventListener('focus', autoRefresh);
         const match = (t, q) => !q || [t.id, t.name, t.mobile, t.model, t.clientName].join(' ').toLowerCase().includes(q.toLowerCase());
 
         // ---- client ----
