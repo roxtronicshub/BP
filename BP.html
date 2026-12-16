@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -25,6 +25,16 @@
         .table-container::-webkit-scrollbar { height: 6px; }
         .table-container::-webkit-scrollbar-thumb { background: #a7f3d0; border-radius: 10px; }
         .row-accepted { transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1); opacity: 0; transform: translateX(30px); pointer-events: none; }
+            .card{background:#fff;border-radius:2rem;box-shadow:0 20px 25px -5px rgba(6,78,59,.05);border:1px solid #f0fdfa;padding:2rem}
+        .inp{width:100%;padding:.9rem;border:1px solid #ccfbf1;border-radius:1rem;background:rgba(240,253,250,.5);font-weight:500;color:#134e4a}
+        .inp:focus{border-color:#059669;box-shadow:0 0 0 3px #a7f3d0;outline:none}
+        .lbl{display:block;font-size:10px;font-weight:900;color:rgba(13,148,136,.75);text-transform:uppercase;letter-spacing:.1em;margin:0 0 .35rem .25rem}
+        .btn{padding:.8rem 1.4rem;border-radius:1rem;font-weight:800;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:#fff;background:#0f766e}
+        .btn:hover{filter:brightness(.92)}.btn:disabled{opacity:.5}.btn.red{background:#ef4444}.btn.grn{background:#059669}.btn.gry{background:#94a3b8}
+        .th{padding:1rem 1.25rem;font-size:10px;font-weight:900;text-transform:uppercase;letter-spacing:.1em;text-align:left}
+        .td{padding:1rem 1.25rem;font-size:13px}
+        .pill{display:inline-block;padding:.35rem .7rem;border-radius:.75rem;font-size:9px;font-weight:900;text-transform:uppercase;border:1px solid;white-space:nowrap}
+        .h2{font-size:1.15rem;font-weight:700;color:#134e4a;text-transform:uppercase;margin-bottom:1.25rem}
     </style>
 </head>
 <body class="min-h-screen text-slate-800">
@@ -42,136 +52,89 @@
                 </div>
             </div>
             <div id="hubStatusInfo" class="hidden mt-4 md:mt-0 text-xs bg-white/10 px-4 py-2 rounded-full border border-white/20 backdrop-blur-md font-medium">
-                Hub Active: <span id="activeHubName" class="font-bold text-yellow-300"></span> | <button onclick="logoutHub()" class="underline ml-1 hover:text-red-300 font-bold uppercase tracking-wider">Logout</button>
+                Logged in: <span id="activeHubName" class="font-bold text-yellow-300"></span> | <button onclick="logoutHub()" class="underline ml-1 hover:text-red-300 font-bold uppercase tracking-wider">Logout</button>
             </div>
         </div>
     </nav>
 
     <main class="max-w-[1400px] mx-auto px-4 py-12">
-        <!-- Tabs -->
-        <div class="flex p-1.5 bg-teal-900/5 rounded-2xl mb-12 max-w-lg mx-auto shadow-inner border border-teal-900/10">
-            <button onclick="showTab('track')" id="btn-track" class="flex-1 py-3 px-4 rounded-xl text-xs font-black transition-all duration-300 bg-white text-teal-800 shadow-md">TRACK STATUS</button>
-            <button onclick="showTab('register')" id="btn-register" class="flex-1 py-3 px-4 rounded-xl text-xs font-black transition-all duration-300 text-teal-800/60 hover:text-teal-800">NEW REPAIR</button>
-            <button onclick="showTab('login')" id="btn-login" class="flex-1 py-3 px-4 rounded-xl text-xs font-black transition-all duration-300 text-teal-800/60 hover:text-teal-800">HUB LOGIN</button>
-        </div>
-
-        <!-- 1. TRACKING -->
-        <div id="tab-track" class="tab-content active">
-            <div class="bg-white rounded-[2rem] shadow-xl shadow-teal-900/5 border border-teal-50 p-8 md:p-10">
-                <h2 class="text-2xl font-bold text-teal-900 mb-6 uppercase tracking-tight">Service Status Dashboard</h2>
-                <div class="flex flex-col sm:flex-row gap-4 mb-10 max-w-3xl">
-                    <input type="text" id="searchId" placeholder="Enter Ticket ID (BP/2026/...) or Mobile" class="flex-1 p-4 border border-teal-100 bg-teal-50/50 rounded-2xl input-focus font-semibold text-teal-900 placeholder-teal-300">
-                    <button onclick="fetchStatus()" class="bg-teal-700 hover:bg-teal-800 text-white px-10 py-4 rounded-2xl font-bold shadow-lg shadow-teal-700/30 brand-font uppercase tracking-wide transform active:scale-95 transition-all">Search Records</button>
-                </div>
-                <div id="searchResult" class="hidden mt-10">
-                    <p id="resultCount" class="mb-4 text-[11px] font-black text-teal-700 uppercase bg-teal-50 inline-block px-4 py-1.5 rounded-lg tracking-widest border border-teal-100"></p>
-                    <div class="overflow-x-auto table-container rounded-2xl border border-teal-100 shadow-sm">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-teal-50/80 border-b border-teal-100 text-teal-700">
-                                    <th class="p-5 text-[10px] font-black uppercase tracking-widest text-nowrap">Submit Date</th>
-                                    <th class="p-5 text-[10px] font-black uppercase tracking-widest">Ticket ID</th>
-                                    <th class="p-5 text-[10px] font-black uppercase tracking-widest">Customer</th>
-                                    <th class="p-5 text-[10px] font-black uppercase tracking-widest text-nowrap">Device Info</th>
-                                    <th class="p-5 text-[10px] font-black uppercase tracking-widest text-center whitespace-nowrap">Live Status</th>
-                                </tr>
-                            </thead>
-                            <tbody id="resultTableBody"></tbody>
-                        </table>
-                    </div>
-                </div>
+        <!-- Device setup (GitHub) -->
+        <div id="vSetup" class="v card max-w-2xl mx-auto hidden">
+            <h2 class="h2">Connect GitHub</h2>
+            <p class="text-xs text-teal-700/70 mb-4 leading-relaxed">Data aapke <b>PRIVATE</b> GitHub repo ki JSON file me save hota hai. Ye screen sirf setup login ke baad khulti hai. ⚠ Token is device ke browser me rehta hai, aur jiske paas token hai wo poora repo padh/badal sakta hai.</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <input id="gOwner" class="inp" placeholder="GitHub username"><input id="gRepo" class="inp" placeholder="Private repo (jaise caretech-data)">
+                <input id="gBranch" class="inp" placeholder="Branch (main)"><input id="gPath" class="inp" placeholder="File path (data/tickets.json)">
+                <input id="gToken" type="password" autocomplete="off" class="inp md:col-span-2" placeholder="Fine-grained token (Contents: Read and write)">
             </div>
+            <div class="flex gap-3 mt-4"><button id="connBtn" class="btn flex-1 !py-4" onclick="doConnect()">Connect</button><button class="btn gry" onclick="show('vLogin')">Back</button></div>
+        </div>
+        <div id="vAdminCreate" class="v card max-w-md mx-auto hidden space-y-4">
+            <h2 class="h2 !mb-2">Create Admin</h2>
+            <p class="text-xs text-teal-700/70">Pehli baar: admin account banayein. Ye data file me save hoga.</p>
+            <input id="aUser" class="inp" placeholder="Admin username" autocomplete="off"><input id="aPass" type="password" class="inp" placeholder="Password (min 8)" autocomplete="new-password">
+            <button id="aBtn" class="btn w-full !py-4" onclick="createAdmin()">Create Admin</button>
+        </div>
+        <div id="vLogin" class="v card max-w-md mx-auto hidden space-y-4">
+            <h2 class="h2 text-center !mb-2">Login</h2>
+            <input id="lUser" class="inp" placeholder="Username" autocomplete="username">
+            <input id="lPass" type="password" class="inp" placeholder="Password" autocomplete="current-password" onkeydown="if(event.key==='Enter')doLogin()">
+            <button id="loginBtn" class="btn w-full !py-4" onclick="doLogin()">Login</button>
+        </div>
+        <div id="vError" class="v card max-w-md mx-auto hidden space-y-4">
+            <p id="errMsg" class="text-sm font-semibold text-red-700"></p>
+            <div class="flex gap-3"><button class="btn flex-1" onclick="route()">Retry</button><button class="btn red" onclick="forgetDevice()">Reset device</button></div>
         </div>
 
-        <!-- 2. REGISTRATION -->
-        <div id="tab-register" class="tab-content">
-            <div class="bg-white rounded-[2rem] shadow-xl shadow-teal-900/5 border border-teal-50 p-8 md:p-12 max-w-4xl mx-auto relative overflow-hidden">
-                <!-- Decorative element -->
-                <div class="absolute top-0 right-0 -mt-10 -mr-10 w-40 h-40 bg-teal-50 rounded-full blur-3xl opacity-50 pointer-events-none"></div>
-                
-                <h2 class="text-2xl font-bold text-teal-900 mb-8 uppercase tracking-tight relative z-10">Register Medical Device</h2>
-                <form id="regForm" class="grid grid-cols-1 md:grid-cols-2 gap-8 relative z-10">
-                    <div class="space-y-2">
-                        <label class="text-[10px] font-black text-teal-600/70 uppercase tracking-widest ml-1">Device Category</label>
-                        <select id="deviceCategory" onchange="handleCategoryChange()" class="w-full p-4 border border-teal-100 rounded-2xl input-focus font-bold text-teal-900 bg-teal-50/30 hover:bg-teal-50/80 transition-colors cursor-pointer">
-                            <option value="BP" selected>BP Monitor</option>
-                            <option value="NB">Nebulizer</option>
-                            <option value="OX">Oximeter</option>
-                            <option value="OTH">Other Medical Device</option>
-                        </select>
-                    </div>
-                    
-                    <div class="space-y-2 relative">
-                        <label class="text-[10px] font-black text-teal-600/70 uppercase tracking-widest ml-1">Assign Hub</label>
-                        <select id="collectionHub" onchange="handleHubChange()" required class="w-full p-4 border border-teal-100 rounded-2xl input-focus font-bold text-teal-700 bg-teal-50/30 hover:bg-teal-50/80 transition-colors cursor-pointer">
-                            <option value="" disabled selected>Loading hubs...</option>
-                        </select>
-                        
-                        <!-- Premium Drop-off Location Box -->
-                        <div id="selectedHubAddress" class="hidden mt-3 p-4 bg-emerald-50 border border-emerald-100 rounded-2xl shadow-sm text-emerald-900 items-start gap-3 transition-all duration-300">
-                            <svg class="w-5 h-5 flex-shrink-0 mt-0.5 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
-                            <div>
-                                <span class="uppercase tracking-widest text-emerald-600 block mb-1 text-[9px] font-black">Drop-off Location</span>
-                                <span id="hubAddressText" class="text-sm font-bold leading-tight block"></span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div id="otherDeviceDiv" class="hidden md:col-span-2 space-y-2 animate-fadeIn"><label class="text-[10px] font-black text-teal-600/70 uppercase ml-1">Specify Machine Name</label><input type="text" id="otherDeviceName" placeholder="e.g. ECG Machine" class="w-full p-4 bg-teal-50/50 border-2 border-teal-200 rounded-2xl input-focus font-bold text-teal-900"></div>
-                    <div class="space-y-2"><label class="text-[10px] font-black text-teal-600/70 uppercase ml-1">Ticket ID</label><input type="text" id="repairId" readonly class="w-full p-4 bg-slate-100/50 border border-slate-200 rounded-2xl font-mono font-bold text-slate-500 cursor-not-allowed"></div>
-                    <div class="space-y-2"><label class="text-[10px] font-black text-teal-600/70 uppercase ml-1">Customer Name</label><input type="text" id="custName" required placeholder="Full Name" class="w-full p-4 border border-teal-100 rounded-2xl input-focus bg-white text-teal-900 font-medium"></div>
-                    <div class="space-y-2"><label class="text-[10px] font-black text-teal-600/70 uppercase ml-1">Mobile Number</label><input type="number" id="custMobile" required placeholder="10 Digits" oninput="if(this.value.length > 10) this.value = this.value.slice(0, 10);" class="w-full p-4 border border-teal-100 rounded-2xl input-focus bg-white text-teal-900 font-medium"></div>
-                    <div class="space-y-2"><label class="text-[10px] font-black text-teal-600/70 uppercase ml-1">Brand/Model Info</label><input type="text" id="machineModel" required placeholder="e.g. Omron M2" class="w-full p-4 border border-teal-100 rounded-2xl input-focus bg-white text-teal-900 font-medium"></div>
-                    <div class="md:col-span-2 space-y-2"><label class="text-[10px] font-black text-teal-600/70 uppercase ml-1">Fault Description</label><textarea id="problem" rows="3" required placeholder="Describe issue details..." class="w-full p-4 border border-teal-100 rounded-2xl input-focus bg-white text-teal-900 font-medium"></textarea></div>
-                    <button type="submit" class="md:col-span-2 brand-gradient text-white py-5 rounded-2xl font-black shadow-xl shadow-teal-900/20 brand-font uppercase tracking-widest transform active:scale-95 transition-all">Confirm Registration</button>
+        <!-- CLIENT -->
+        <div id="vClient" class="v hidden space-y-8">
+            <div class="card">
+                <h2 id="devTitle" class="h2">New Device Request</h2>
+                <form id="devForm" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div><label class="lbl">Device Category</label><select id="deviceCategory" onchange="handleCategoryChange()" class="inp"><option value="BP">BP Monitor</option><option value="NB">Nebulizer</option><option value="OX">Oximeter</option><option value="OTH">Other Medical Device</option></select></div>
+                    <div id="otherDeviceDiv" class="hidden"><label class="lbl">Machine Name</label><input id="otherDeviceName" class="inp" placeholder="e.g. ECG Machine"></div>
+                    <div><label class="lbl">Customer Name</label><input id="cName" required class="inp"></div>
+                    <div><label class="lbl">Customer Mobile</label><input id="cMobile" required type="tel" inputmode="numeric" pattern="[6-9][0-9]{9}" maxlength="10" class="inp" placeholder="10 Digits" oninput="this.value=this.value.replace(/\D/g,'').slice(0,10)"></div>
+                    <div class="md:col-span-2"><label class="lbl">Brand/Model</label><input id="machineModel" required class="inp" placeholder="e.g. Omron M2"></div>
+                    <div class="md:col-span-2"><label class="lbl">Fault Description</label><textarea id="problem" rows="3" required class="inp"></textarea></div>
+                    <div class="md:col-span-2 flex gap-3"><button id="devSubmit" type="submit" class="btn flex-1 !py-4">Submit Device</button><button id="devCancel" type="button" onclick="resetForm()" class="btn gry hidden">Cancel</button></div>
                 </form>
             </div>
+            <div class="card !p-0 overflow-hidden">
+                <div class="p-5 border-b border-teal-50 bg-teal-50/50 flex justify-between items-center gap-3"><span class="text-xs font-black text-teal-800 uppercase tracking-widest">My Devices <span class="font-medium normal-case tracking-normal text-teal-600">(accept ke baad lock)</span></span><span class="flex gap-2"><input id="fMine" class="inp !py-2 !w-44" placeholder="Search..." oninput="renderMine()"><button onclick="refresh()" class="btn gry !py-2">↻</button></span></div>
+                <div class="overflow-x-auto"><table class="w-full"><thead><tr class="bg-white border-b border-teal-100 text-teal-600"><th class="th">ID</th><th class="th">Customer</th><th class="th">Device</th><th class="th">Status</th><th class="th">Action</th></tr></thead><tbody id="myBody"></tbody></table></div>
+            </div>
         </div>
 
-        <!-- 3. HUB LOGIN & DASHBOARD -->
-        <div id="tab-login" class="tab-content">
-            <div id="loginFormDiv" class="max-w-md mx-auto bg-white rounded-[2rem] shadow-xl shadow-teal-900/5 border border-teal-50 p-10 mt-10">
-                <div class="text-center mb-8"><h2 class="text-2xl font-bold text-teal-900 uppercase tracking-tight">Hub Portal Login</h2></div>
-                <div class="space-y-5">
-                    <input type="text" id="hubUsername" placeholder="Username" class="w-full p-4 border border-teal-100 rounded-2xl input-focus font-medium bg-teal-50/30">
-                    <input type="password" id="hubPassword" placeholder="Password" class="w-full p-4 border border-teal-100 rounded-2xl input-focus font-medium bg-teal-50/30">
-                    <button onclick="loginToHub()" id="loginBtn" class="w-full bg-teal-800 text-white py-4 rounded-2xl font-bold hover:bg-teal-900 transition-colors shadow-lg shadow-teal-800/30 brand-font uppercase tracking-widest">Open Dashboard</button>
+        <!-- ADMIN -->
+        <div id="vAdmin" class="v hidden space-y-8">
+            <div class="card !p-0 overflow-hidden">
+                <div class="p-5 border-b border-teal-50 bg-teal-50/50 flex justify-between items-center gap-3">
+                    <span class="text-xs font-black text-teal-800 uppercase tracking-widest">All Device Requests</span>
+                    <span class="flex items-center gap-2"><span id="pendCount" class="bg-yellow-400 text-yellow-900 text-[10px] font-black px-3 py-1 rounded-full">0 PENDING</span><input id="fAll" class="inp !py-2 !w-44" placeholder="Search..." oninput="renderAdmin()"><button onclick="refresh()" class="btn gry !py-2">↻</button></span>
                 </div>
+                <div class="overflow-x-auto"><table class="w-full"><thead><tr class="bg-white border-b border-teal-100 text-teal-600"><th class="th">ID</th><th class="th">Client</th><th class="th">Customer</th><th class="th">Device</th><th class="th">Action</th></tr></thead><tbody id="adminBody"></tbody></table></div>
             </div>
-
-            <div id="hubDashboard" class="hidden animate-fadeIn space-y-8">
-                <div class="bg-white rounded-[2rem] shadow-xl shadow-teal-900/5 border border-teal-50 p-8 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 text-nowrap">
-                    <div>
-                        <h2 class="text-2xl font-extrabold text-teal-900 uppercase tracking-tight">Hub Control Center</h2>
-                        <p id="hubAddressDisplay" class="text-teal-600 text-[10px] font-black uppercase tracking-[0.1em] mt-1"></p>
-                    </div>
-                    <button onclick="refreshHubData()" class="bg-teal-50 hover:bg-teal-100 p-3 rounded-xl border border-teal-100 shadow-sm group transition-colors">
-                        <svg class="w-6 h-6 text-teal-700 group-hover:rotate-180 transition-transform duration-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
-                    </button>
+            <div class="card">
+                <h2 class="h2">☁ GitHub Settings</h2>
+                <p class="text-xs text-teal-700/70 mb-4 leading-relaxed">Ye is device ki settings hain. Repo ya path badalne par naya (khaali) data file use hoga. Doosre devices ke liye neeche se setup link copy karein.</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <input id="ghOwner" class="inp" placeholder="GitHub username"><input id="ghRepo" class="inp" placeholder="Private repo">
+                    <input id="ghBranch" class="inp" placeholder="Branch (main)"><input id="ghPath" class="inp" placeholder="File path (data/tickets.json)">
+                    <input id="ghToken" type="password" autocomplete="off" class="inp md:col-span-2" placeholder="Fine-grained token">
                 </div>
-
-                <div class="bg-white rounded-[2rem] shadow-xl shadow-teal-900/5 border border-teal-50 overflow-hidden">
-                    <div class="p-6 border-b border-teal-50 bg-teal-50/50 flex justify-between items-center">
-                        <h3 class="text-xs font-black text-teal-800 uppercase tracking-widest flex items-center">
-                             <svg class="w-4 h-4 mr-2 text-teal-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-                             New Machine Requests
-                        </h3>
-                        <span id="pendingCountBadge" class="bg-yellow-400 text-yellow-900 text-[10px] font-black px-3 py-1 rounded-full uppercase tracking-tighter shadow-sm">0 PENDING</span>
-                    </div>
-                    <div class="overflow-x-auto table-container">
-                        <table class="w-full text-left border-collapse">
-                            <thead>
-                                <tr class="bg-white border-b border-teal-100 text-teal-600">
-                                    <th class="p-5 text-[10px] font-black uppercase tracking-widest">ID</th>
-                                    <th class="p-5 text-[10px] font-black uppercase tracking-widest">Customer</th>
-                                    <th class="p-5 text-[10px] font-black uppercase tracking-widest text-nowrap">Machine Details</th>
-                                    <th class="p-5 text-[10px] font-black uppercase tracking-widest text-center">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody id="hubTableBody"></tbody>
-                        </table>
-                    </div>
+                <div class="flex flex-wrap items-center gap-3 mt-4"><button id="ghBtn" class="btn" onclick="saveGh()">Save &amp; Verify</button><button class="btn gry" onclick="copyLink()">Copy device setup link</button><button class="btn red" onclick="forgetDevice()">Is device se hatayein</button><span id="ghState" class="text-xs text-teal-700"></span></div>
+            </div>
+            <div class="card">
+                <h2 class="h2">👥 Client Accounts</h2>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
+                    <input id="cliName" class="inp" placeholder="Client / Shop name"><input id="cliUser" class="inp" placeholder="Username (a-z, 0-9)" autocomplete="off"><input id="cliPass" type="password" class="inp" placeholder="Password (min 6)" autocomplete="new-password"><button class="btn" onclick="addClient()">Add Client</button>
                 </div>
+                <div id="cliList"></div>
+            </div>
+            <div class="card">
+                <h2 class="h2">🔑 Admin Password</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3"><input id="oldPw" type="password" class="inp" placeholder="Purana password" autocomplete="current-password"><input id="newPw" type="password" class="inp" placeholder="Naya password (min 8)" autocomplete="new-password"><button class="btn" onclick="changePw()">Change</button></div>
             </div>
         </div>
     </main>
@@ -197,229 +160,226 @@
     <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 hidden bg-teal-900 text-white px-8 py-4 rounded-2xl shadow-2xl shadow-teal-900/30 text-[10px] font-black uppercase tracking-widest z-[300] border border-teal-700"></div>
 
     <script>
-        // CRITICAL: Replace with your LATEST DEPLOYED URL
-        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxEAqcoW12GHjEDiFeE4vQTuA1YuXv0g5tQtchR5lqVkn8GMzmmHkA2G7Cg224C8pKz/exec";
-        
-        let activeHub = null;
-        let locallyAcceptedIds = [];
-        let hubDataList = []; 
+        const $ = id => document.getElementById(id);
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+        const store = (() => { try { localStorage.setItem('_t', '1'); localStorage.removeItem('_t'); return localStorage; } catch (e) { const m = {}; return { getItem: k => m[k] ?? null, setItem: (k, v) => m[k] = v, removeItem: k => delete m[k] }; } })();
+        const EDITABLE = ['Pending Acceptance', 'Rejected'];
+        const GATE = ['admin', 'admin']; // fresh device par GitHub setup kholne wala login (sirf screen gate, source me dikhta hai)
+        const MSG = { locked: 'Admin accept kar chuka hai - ab edit/delete nahi ho sakta', exists: 'Username pehle se hai', badpw: 'Purana password galat' };
+        let cfg = null, DB = { tickets: [], clients: [] }, S = null, editing = null;
+        try { cfg = JSON.parse(store.getItem('ct_cfg') || 'null'); S = JSON.parse(sessionStorage.getItem('ct_s') || 'null'); } catch (e) {}
+        const saveS = () => { try { S ? sessionStorage.setItem('ct_s', JSON.stringify(S)) : sessionStorage.removeItem('ct_s'); } catch (e) {} };
 
-        function generateUniqueID() { 
-            const prefix = document.getElementById('deviceCategory').value; 
-            const now = new Date();
-            const year = now.getFullYear();
-            const month = String(now.getMonth() + 1).padStart(2, '0');
-            const day = String(now.getDate()).padStart(2, '0');
-            const randomCode = Math.floor(Math.random() * 900) + 100; // 3 digit random code
-            
-            // Format: Prefix/YYYY/MMDD/RandomCode (e.g. BP/2026/0226/452)
-            const newID = `${prefix}/${year}/${month}${day}/${randomCode}`; 
-            
-            document.getElementById('repairId').value = newID; 
-            return newID; 
+        function showToast(msg) { const t = $('toast'); t.innerText = msg; t.classList.remove('hidden'); setTimeout(() => t.classList.add('hidden'), 3500); }
+        function showSuccessModal(id) { $('modalIdDisplay').innerText = id; $('successModal').classList.remove('hidden'); }
+        function closeModal() { $('successModal').classList.add('hidden'); }
+        const show = id => document.querySelectorAll('.v').forEach(e => e.classList.toggle('hidden', e.id !== id));
+        const kind = id => id.startsWith('OTH') ? 'Other' : ({ BP: 'BP Monitor', NB: 'Nebulizer', OX: 'Oximeter' }[id.slice(0, 2)] || 'Device');
+        const pill = s => { const l = (s || '').toLowerCase(); const c = l.includes('reject') ? 'bg-red-100 text-red-800 border-red-200' : l.includes('pending') ? 'bg-yellow-100 text-yellow-800 border-yellow-200' : 'bg-emerald-100 text-emerald-800 border-emerald-200'; return `<span class="pill ${c}">${esc(l.includes('pending') ? 'Awaiting admin' : s)}</span>`; };
+        function handleCategoryChange() { const o = $('deviceCategory').value === 'OTH'; $('otherDeviceDiv').classList.toggle('hidden', !o); $('otherDeviceName').required = o; }
+
+        // ---- encoding + hashing ----
+        const b64e = s => { const u = new TextEncoder().encode(s); let x = ''; for (let i = 0; i < u.length; i += 8192) x += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); return btoa(x); };
+        const b64d = b => new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\n/g, '')), c => c.charCodeAt(0)));
+        async function hash(pw, salt) {
+            const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
+            const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: new TextEncoder().encode(salt), iterations: 150000, hash: 'SHA-256' }, k, 256);
+            return [...new Uint8Array(bits)].map(b => b.toString(16).padStart(2, '0')).join('');
         }
 
-        function handleCategoryChange() { const isOther = document.getElementById('deviceCategory').value === 'OTH'; document.getElementById('otherDeviceDiv').classList.toggle('hidden', !isOther); document.getElementById('otherDeviceName').required = isOther; generateUniqueID(); }
+        // ---- GitHub JSON store ----
+        async function gh(url, method = 'GET', body) {
+            const r = await fetch('https://api.github.com' + url, { method, cache: 'no-store', headers: { Authorization: 'Bearer ' + cfg.t, Accept: 'application/vnd.github+json', ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+            let json = {}; try { json = await r.json(); } catch (e) {}
+            return { code: r.status, json };
+        }
+        const repoUrl = () => '/repos/' + encodeURIComponent(cfg.o) + '/' + encodeURIComponent(cfg.r);
+        const fileUrl = () => repoUrl() + '/contents/' + cfg.p.split('/').map(encodeURIComponent).join('/');
+        async function verify() {
+            const i = await gh(repoUrl()); if (i.code !== 200) return 'GitHub connect nahi hua - username/repo/token check karein';
+            if (!i.json.private) return 'Repo PUBLIC hai - private repo use karein';
+            if (i.json.permissions && i.json.permissions.push === false) return 'Token ko write permission nahi hai';
+            if ((await gh(repoUrl() + '/branches/' + encodeURIComponent(cfg.b))).code !== 200) return 'Branch nahi mili';
+            return null;
+        }
+        async function connect(c) {
+            const old = cfg; cfg = c; const e = await verify();
+            if (e) { cfg = old; return e; }
+            store.setItem('ct_cfg', JSON.stringify(c)); return null;
+        }
+        async function load() {
+            const r = await gh(fileUrl() + '?ref=' + encodeURIComponent(cfg.b));
+            if (r.code === 404) return { db: { tickets: [], clients: [] }, sha: null };
+            if (r.code === 401) throw new Error('Token galat ya expire ho gaya');
+            if (r.code !== 200) throw new Error('GitHub error ' + r.code);
+            if (!r.json.content) throw new Error('Data file 1MB se badi ho gayi');
+            const db = JSON.parse(b64d(r.json.content)); db.tickets = db.tickets || []; db.clients = db.clients || [];
+            return { db, sha: r.json.sha };
+        }
+        // fresh load -> fn(db) -> save. Conflict par dobara try (do log ek saath likhein to bhi data nahi tootta)
+        async function mutate(fn, msg) {
+            for (let i = 0; i < 4; i++) {
+                const { db, sha } = await load(), res = fn(db);
+                const r = await gh(fileUrl(), 'PUT', { message: typeof msg === 'function' ? msg(res) : msg, branch: cfg.b, content: b64e(JSON.stringify(db, null, 1)), ...(sha ? { sha } : {}) });
+                if (r.code === 200 || r.code === 201) { DB = db; return res; }
+                if (r.code !== 409 && r.code !== 422) throw new Error('Save fail: GitHub ' + r.code);
+            }
+            throw new Error('Bahut log ek saath save kar rahe hain, dobara try karein');
+        }
 
-        async function loadHubs() {
-            const hubSelect = document.getElementById('collectionHub');
+        // ---- start / routing ----
+        async function init() {
+            if (!window.crypto?.subtle) { $('errMsg').textContent = 'Is page ko HTTPS (GitHub Pages) par kholein, nahi to login nahi chalega.'; return show('vError'); }
+            if (location.hash.startsWith('#setup=')) {
+                try { const c = JSON.parse(b64d(location.hash.slice(7).replace(/-/g, '+').replace(/_/g, '/'))); history.replaceState(null, '', location.pathname + location.search); const e = await connect(c); if (e) showToast(e); }
+                catch (x) { showToast('Setup link galat hai'); }
+            }
+            cfg ? route() : show('vLogin');
+        }
+        async function route() {
             try {
-                const timestamp = new Date().getTime();
-                const response = await fetch(`${SCRIPT_URL}?action=getHubs&t=${timestamp}`);
-                const responseData = await response.json();
-                
-                let optionsHtml = '<option value="" disabled selected>Select Hub...</option>';
-                
-                if(responseData && responseData.length > 0) {
-                    if (typeof responseData[0] === 'string') {
-                        optionsHtml += responseData.map(h => `<option value="${h}">${h}</option>`).join('');
-                    } else {
-                        hubDataList = responseData; 
-                        optionsHtml += responseData.map(h => `<option value="${h.name}">${h.name}</option>`).join('');
-                    }
+                const { db } = await load(); DB = db;
+                if (!db.admin) return show('vAdminCreate');
+                if (S && ((S.role === 'admin' && db.admin.user === S.user) || (S.role === 'client' && db.clients.some(c => c.user === S.user)))) return enter();
+                S = null; saveS(); show('vLogin');
+            } catch (e) { $('errMsg').textContent = e.message; show('vError'); }
+        }
+        const readGh = p => ({ o: $(p + 'Owner').value.trim(), r: $(p + 'Repo').value.trim(), b: $(p + 'Branch').value.trim() || 'main', p: $(p + 'Path').value.trim() || 'data/tickets.json', t: $(p + 'Token').value.trim() });
+        async function doConnect() {
+            const c = readGh('g'); if (!c.o || !c.r || !c.t) return showToast('Username, repo aur token daalein');
+            const b = $('connBtn'); b.disabled = true;
+            try { const e = await connect(c); if (e) showToast(e); else { $('gToken').value = ''; route(); } } catch (x) { showToast('Network Error!'); } finally { b.disabled = false; }
+        }
+        async function createAdmin() {
+            const u = $('aUser').value.trim().toLowerCase(), p = $('aPass').value;
+            if (!/^[a-z0-9_.-]{3,30}$/.test(u) || p.length < 8) return showToast('Username 3+ (a-z, 0-9) aur password 8+ chars');
+            const b = $('aBtn'); b.disabled = true;
+            try {
+                const salt = crypto.randomUUID(), h = await hash(p, salt);
+                await mutate(db => { if (db.admin) throw new Error('Admin pehle se bana hua hai'); db.admin = { user: u, salt, hash: h }; }, 'Create admin');
+                S = { role: 'admin', user: u, name: 'Admin' }; saveS(); $('aPass').value = ''; enter();
+            } catch (x) { showToast(x.message); } finally { b.disabled = false; }
+        }
+        async function doLogin() {
+            const u = $('lUser').value.trim().toLowerCase(), p = $('lPass').value; if (!u || !p) return showToast('Username aur password daalein');
+            if (!cfg) { // is device par GitHub abhi connect nahi hai
+                if (u === GATE[0] && p === GATE[1]) { $('lPass').value = ''; return show('vSetup'); }
+                return showToast('Is device par setup nahi hua - admin se setup link lein');
+            }
+            const b = $('loginBtn'); b.disabled = true;
+            try {
+                const { db } = await load(); DB = db;
+                const rec = db.admin && db.admin.user === u ? { ...db.admin, role: 'admin', name: 'Admin' } : (db.clients.find(c => c.user === u) ? { ...db.clients.find(c => c.user === u), role: 'client' } : null);
+                if (!rec || await hash(p, rec.salt) !== rec.hash) return showToast('Galat username ya password');
+                S = { role: rec.role, user: u, name: rec.name }; saveS(); $('lPass').value = ''; enter();
+            } catch (x) { showToast(x.message); } finally { b.disabled = false; }
+        }
+        function enter() {
+            $('hubStatusInfo').classList.remove('hidden'); $('activeHubName').textContent = `${S.name} (${S.role})`;
+            if (S.role === 'admin') { fillGh(); show('vAdmin'); } else show('vClient');
+            render();
+        }
+        function logoutHub() { S = null; saveS(); resetForm(); $('hubStatusInfo').classList.add('hidden'); show('vLogin'); }
+        function forgetDevice() { if (!confirm('Is device se GitHub settings hata dein?')) return; store.removeItem('ct_cfg'); cfg = null; logoutHub(); }
+        const render = () => S && (S.role === 'admin' ? renderAdmin() : renderMine());
+        async function refresh() { try { DB = (await load()).db; render(); } catch (e) { showToast(e.message); } }
+        const match = (t, q) => !q || [t.id, t.name, t.mobile, t.model, t.clientName].join(' ').toLowerCase().includes(q.toLowerCase());
+
+        // ---- client ----
+        function renderMine() {
+            const list = DB.tickets.filter(t => t.client === S.user && match(t, $('fMine').value)).reverse();
+            $('myBody').innerHTML = list.length ? list.map(t => `<tr class="border-b border-teal-50"><td class="td font-mono font-bold text-teal-700">${esc(t.id)}</td><td class="td"><b>${esc(t.name)}</b><br><span class="text-xs text-slate-500">${esc(t.mobile)}</span></td><td class="td">${esc(kind(t.id))}<br><span class="text-xs">${esc(t.model)}</span></td><td class="td">${pill(t.status)}</td><td class="td">${EDITABLE.includes(t.status) ? `<button class="btn gry" data-act="edit" data-id="${esc(t.id)}">Edit</button> <button class="btn red" data-act="del" data-id="${esc(t.id)}">Delete</button>` : '<span class="text-xs font-bold text-teal-700">🔒 Locked</span>'}</td></tr>`).join('') : '<tr><td colspan="5" class="td text-center text-teal-600/50">Koi device nahi</td></tr>';
+        }
+        function fields(cat) {
+            const v = id => $(id).value.replace(/[\u0000-\u001f<>]/g, ' ').trim(), f = { name: v('cName').slice(0, 80), mobile: $('cMobile').value.replace(/\D/g, ''), model: v('machineModel').slice(0, 120), problem: v('problem').slice(0, 500) }, other = v('otherDeviceName').slice(0, 60);
+            if (!f.name || !f.model || !f.problem || !/^[6-9]\d{9}$/.test(f.mobile) || (cat === 'OTH' && !other)) return null;
+            if (cat === 'OTH') f.model = '[' + other + '] ' + f.model;
+            return f;
+        }
+        function startEdit(id) {
+            const t = DB.tickets.find(x => x.id === id); if (!t) return; editing = id;
+            const m = t.model.match(/^\[(.*?)\]\s*(.*)$/);
+            $('deviceCategory').value = id.split('/')[0]; $('deviceCategory').disabled = true; handleCategoryChange();
+            $('otherDeviceName').value = m ? m[1] : ''; $('machineModel').value = m ? m[2] : t.model;
+            $('cName').value = t.name; $('cMobile').value = t.mobile; $('problem').value = t.problem;
+            $('devTitle').textContent = 'Edit Device ' + id; $('devSubmit').textContent = 'Save Changes'; $('devCancel').classList.remove('hidden');
+            $('devForm').scrollIntoView({ behavior: 'smooth' });
+        }
+        function resetForm() { editing = null; $('devForm').reset(); $('deviceCategory').disabled = false; handleCategoryChange(); $('devTitle').textContent = 'New Device Request'; $('devSubmit').textContent = 'Submit Device'; $('devCancel').classList.add('hidden'); }
+        $('devForm').onsubmit = async e => {
+            e.preventDefault(); const b = $('devSubmit'); b.disabled = true; const id = editing;
+            try {
+                const cat = id ? id.split('/')[0] : $('deviceCategory').value, f = fields(cat);
+                if (!f) throw new Error('Details check karein (mobile 10 digit, saare fields)');
+                if (id) {
+                    await mutate(db => { const t = db.tickets.find(x => x.id === id && x.client === S.user); if (!t) throw new Error('Record nahi mila'); if (!EDITABLE.includes(t.status)) throw new Error(MSG.locked); Object.assign(t, f, { status: 'Pending Acceptance' }); }, 'Edit ' + id);
+                    showToast('Updated');
                 } else {
-                    optionsHtml += '<option value="Direct Center">Direct Center</option>';
+                    const nid = await mutate(db => {
+                        const d = new Date(), p = n => String(n).padStart(2, '0'), base = `${cat}/${d.getFullYear()}/${p(d.getMonth() + 1)}${p(d.getDate())}/`;
+                        const n = db.tickets.filter(t => t.id.startsWith(base)).reduce((m, t) => Math.max(m, +t.id.split('/').pop()), 0) + 1, nid = base + String(n).padStart(3, '0');
+                        db.tickets.push({ id: nid, date: d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }), client: S.user, clientName: S.name, status: 'Pending Acceptance', ...f });
+                        return nid;
+                    }, nid => 'Add ' + nid);
+                    showSuccessModal(nid);
                 }
-                hubSelect.innerHTML = optionsHtml;
-            } catch (e) { 
-                hubSelect.innerHTML = '<option value="Error">Network Error</option>'; 
-            }
-        }
-
-        function handleHubChange() {
-            const selectedHub = document.getElementById('collectionHub').value;
-            const addressElement = document.getElementById('selectedHubAddress');
-            const textElement = document.getElementById('hubAddressText');
-            
-            const hub = hubDataList.find(h => h.name === selectedHub);
-            
-            if (hub && hub.address) {
-                textElement.innerText = hub.address;
-                addressElement.classList.remove('hidden');
-                addressElement.classList.add('flex');
-            } else {
-                addressElement.classList.add('hidden');
-                addressElement.classList.remove('flex');
-                textElement.innerText = '';
-            }
-        }
-
-        async function fetchStatus() {
-            const searchVal = document.getElementById('searchId').value.trim();
-            if(!searchVal) return showToast("Zaroori details enter karein");
-            const resultDiv = document.getElementById('searchResult');
-            const tableBody = document.getElementById('resultTableBody');
-            showToast("Searching Database...");
-            try {
-                const response = await fetch(`${SCRIPT_URL}?id=${encodeURIComponent(searchVal)}&mobile=${encodeURIComponent(searchVal)}`);
-                const data = await response.json();
-                if(data.result === 'success') {
-                    const acceptedRecords = data.data.filter(item => item.status && item.status.trim() !== '' && item.status.trim().toLowerCase() !== 'pending acceptance');
-                    if (acceptedRecords.length > 0) {
-                        resultDiv.classList.remove('hidden'); tableBody.innerHTML = '';
-                        document.getElementById('resultCount').innerText = `${acceptedRecords.length} Record(s) Found`;
-                        acceptedRecords.forEach(item => {
-                            let displayType = item.id.startsWith('OTH') ? (item.model.match(/^\[(.*?)\]/)?.[1] || "Other Device") : (item.id.startsWith('BP') ? "BP Monitor" : item.id.startsWith('NB') ? "Nebulizer" : "Oximeter");
-                            let cleanModel = item.model.replace(/^\[.*?\]\s*/, '');
-                            
-                            // Updated Status UI Logic with theme colors
-                            let statusUI = "";
-                            let statusText = item.status;
-                            if(item.status.toLowerCase().includes('accepted')) {
-                                statusUI = "bg-emerald-100 text-emerald-800 border-emerald-200 font-bold uppercase";
-                            } else if(item.status.toLowerCase().includes('reject')) {
-                                statusUI = "bg-red-100 text-red-800 border-red-200 font-bold uppercase";
-                            } else {
-                                statusUI = "bg-teal-100 text-teal-800 border-teal-200 font-bold uppercase";
-                            }
-                            
-                            tableBody.innerHTML += `<tr class="border-b border-teal-50 hover:bg-teal-50/50 transition-colors"><td class="p-5 text-xs font-medium text-teal-600/80 whitespace-nowrap text-nowrap">${item.date}</td><td class="p-5 font-mono font-bold text-teal-700 text-sm">${item.id}</td><td class="p-5 font-bold text-teal-900 text-sm text-nowrap">${item.name}</td><td class="p-5"><span class="text-[9px] font-black uppercase text-teal-500 block leading-none mb-1 tracking-widest text-nowrap">${displayType}</span><span class="text-xs font-semibold text-teal-800 text-nowrap">${cleanModel}</span></td><td class="p-5 text-center"><span class="px-3 py-2 rounded-xl text-[9px] font-black uppercase border shadow-sm ${statusUI} flex items-center justify-center whitespace-nowrap">${statusText}</span></td></tr>`;
-                        });
-                    } else { resultDiv.classList.add('hidden'); showToast("Verification Pending..."); }
-                } else { resultDiv.classList.add('hidden'); showToast("Record nahi mila!"); }
-            } catch (e) { showToast("Network Error!"); }
-        }
-
-        async function loginToHub() {
-            const user = document.getElementById('hubUsername').value.trim();
-            const pass = document.getElementById('hubPassword').value.trim();
-            const btn = document.getElementById('loginBtn');
-            if(!user || !pass) return showToast("Credentials enter karein");
-            btn.disabled = true; btn.innerText = "Verifying...";
-            try {
-                const response = await fetch(`${SCRIPT_URL}?action=hubLogin&username=${encodeURIComponent(user)}&password=${encodeURIComponent(pass)}`);
-                const res = await response.json();
-                if(res.result === 'success') {
-                    activeHub = res.hubName;
-                    document.getElementById('loginFormDiv').classList.add('hidden');
-                    document.getElementById('hubDashboard').classList.remove('hidden');
-                    document.getElementById('hubStatusInfo').classList.remove('hidden');
-                    document.getElementById('activeHubName').innerText = activeHub;
-                    document.getElementById('hubAddressDisplay').innerText = res.hubAddress;
-                    refreshHubData();
-                } else { showToast("Galt ID ya Password!"); }
-            } catch (e) { showToast("Fetch Error!"); } finally { btn.disabled = false; btn.innerText = "Open Dashboard"; }
-        }
-
-        async function refreshHubData() {
-            if(!activeHub) return;
-            const tableBody = document.getElementById('hubTableBody');
-            tableBody.innerHTML = `<tr><td colspan="4" class="p-16 text-center text-teal-500/60 font-bold animate-pulse text-[10px] uppercase tracking-widest">Syncing Records...</td></tr>`;
-            try {
-                const response = await fetch(`${SCRIPT_URL}?action=getHubData&hubName=${encodeURIComponent(activeHub)}`);
-                const data = await response.json();
-                if(data.result === 'success') {
-                    const pendingList = data.data.filter(m => (!m.status || m.status.trim() === '' || m.status.toLowerCase() === 'pending acceptance') && !locallyAcceptedIds.includes(m.id));
-                    document.getElementById('pendingCountBadge').innerText = `${pendingList.length} PENDING`;
-                    if(pendingList.length === 0) { tableBody.innerHTML = `<tr><td colspan="4" class="p-20 text-center text-teal-600/50 font-black uppercase text-xs tracking-widest">All processed!</td></tr>`; return; }
-                    tableBody.innerHTML = pendingList.map(item => `
-                        <tr id="row-${item.id}" class="border-b border-teal-50 hover:bg-teal-50/50 transition-all duration-300">
-                            <td class="p-5 font-mono font-bold text-teal-700 text-sm">${item.id}</td>
-                            <td class="p-5 font-bold text-teal-900 text-sm text-nowrap">${item.name}</td>
-                            <td class="p-5 text-xs font-medium text-teal-700">${item.model}</td>
-                            <td class="p-5">
-                                <div class="flex gap-2 justify-center">
-                                    <button id="btn-accept-${item.id}" onclick="updateMachineStatus('${item.id}', 'Accepted for repair')" class="bg-emerald-600 text-white px-3 py-2 rounded-xl text-[9px] font-black uppercase shadow-sm hover:bg-emerald-700 active:scale-95 transition-all whitespace-nowrap">Accept</button>
-                                    <button id="btn-reject-${item.id}" onclick="updateMachineStatus('${item.id}', 'Rejected')" class="bg-red-500 text-white px-3 py-2 rounded-xl text-[9px] font-black uppercase shadow-sm hover:bg-red-600 active:scale-95 transition-all whitespace-nowrap">Reject</button>
-                                </div>
-                            </td>
-                        </tr>`).join('');
-                }
-            } catch (e) { showToast("Refresh failed"); }
-        }
-
-        async function updateMachineStatus(id, newStatus) {
-            const btnAccept = document.getElementById(`btn-accept-${id}`);
-            const btnReject = document.getElementById(`btn-reject-${id}`);
-            const row = document.getElementById(`row-${id}`);
-            
-            if(btnAccept) { btnAccept.disabled = true; btnAccept.innerText = "..."; }
-            if(btnReject) { btnReject.disabled = true; btnReject.innerText = "..."; }
-            
-            showToast("Updating Sheet...");
-            try {
-                locallyAcceptedIds.push(id); 
-                await fetch(SCRIPT_URL, { 
-                    method: 'POST', 
-                    mode: 'no-cors',
-                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                    body: JSON.stringify({ action: 'updateStatus', id: id, newStatus: newStatus })
-                });
-                
-                if (newStatus === 'Rejected') {
-                    showToast("DEVICE REJECTED!");
-                } else {
-                    showToast("DEVICE ACCEPTED SUCCESSFULLY!");
-                }
-                
-                if(row) {
-                    row.classList.add('row-accepted');
-                    setTimeout(() => {
-                        row.remove();
-                        if (document.getElementById('hubTableBody').children.length === 0) refreshHubData();
-                        else document.getElementById('pendingCountBadge').innerText = `${parseInt(document.getElementById('pendingCountBadge').innerText) - 1} PENDING`;
-                    }, 600);
-                }
-            } catch (e) { 
-                showToast("Server Error!"); 
-                locallyAcceptedIds = locallyAcceptedIds.filter(lid => lid !== id); 
-                if(btnAccept) { btnAccept.disabled = false; btnAccept.innerText = "Accept"; }
-                if(btnReject) { btnReject.disabled = false; btnReject.innerText = "Reject"; }
-            }
-        }
-
-        function logoutHub() { activeHub = null; locallyAcceptedIds = []; document.getElementById('hubDashboard').classList.add('hidden'); document.getElementById('hubStatusInfo').classList.add('hidden'); document.getElementById('loginFormDiv').classList.remove('hidden'); showTab('login'); }
-        window.onload = () => { generateUniqueID(); loadHubs(); };
-        
-        function showTab(tab) { 
-            document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active')); 
-            document.getElementById('tab-' + tab).classList.add('active'); 
-            ['track', 'register', 'login'].forEach(t => { 
-                const btn = document.getElementById('btn-' + t); 
-                if(btn) {
-                    // Update active/inactive tab colors to match theme
-                    btn.className = (t === tab) ? "flex-1 py-3 px-4 rounded-xl text-xs font-black transition-all duration-300 bg-white text-teal-800 shadow-md" : "flex-1 py-3 px-4 rounded-xl text-xs font-black transition-all duration-300 text-teal-800/60 hover:text-teal-800"; 
-                }
-            }); 
-            if(tab === 'login' && activeHub) refreshHubData(); 
-        }
-
-        function showToast(msg) { const toast = document.getElementById('toast'); toast.innerText = msg; toast.classList.remove('hidden'); setTimeout(() => toast.classList.add('hidden'), 3500); }
-        function showSuccessModal(id) { document.getElementById('modalIdDisplay').innerText = id; document.getElementById('successModal').classList.remove('hidden'); }
-        function closeModal() { document.getElementById('successModal').classList.add('hidden'); }
-
-        document.getElementById('regForm').onsubmit = async (e) => {
-            e.preventDefault();
-            const btn = e.target.querySelector('button');
-            btn.disabled = true; btn.innerHTML = `SAVING...`;
-            const payload = { action: 'register', id: document.getElementById('repairId').value, name: document.getElementById('custName').value, mobile: document.getElementById('custMobile').value, model: document.getElementById('deviceCategory').value === 'OTH' ? `[${document.getElementById('otherDeviceName').value}] ${document.getElementById('machineModel').value}` : document.getElementById('machineModel').value, problem: document.getElementById('problem').value, hub: document.getElementById('collectionHub').value };
-            try {
-                await fetch(SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) });
-                showSuccessModal(payload.id); e.target.reset(); handleCategoryChange();
-                document.getElementById('selectedHubAddress').classList.add('hidden');
-                document.getElementById('selectedHubAddress').classList.remove('flex');
-            } catch (e) { showToast("Failed to save!"); } finally { btn.disabled = false; btn.innerText = "Confirm Registration"; }
+                resetForm(); render();
+            } catch (x) { showToast(x.message); if (id) refresh(); } finally { b.disabled = false; }
         };
+
+        // ---- admin ----
+        function renderAdmin() {
+            $('pendCount').textContent = DB.tickets.filter(t => t.status === 'Pending Acceptance').length + ' PENDING';
+            const list = DB.tickets.filter(t => match(t, $('fAll').value)).reverse();
+            $('adminBody').innerHTML = list.length ? list.map(t => `<tr class="border-b border-teal-50"><td class="td font-mono font-bold text-teal-700">${esc(t.id)}</td><td class="td">${esc(t.clientName)}</td><td class="td"><b>${esc(t.name)}</b><br><span class="text-xs">${esc(t.mobile)}</span></td><td class="td">${esc(t.model)}<br><span class="text-xs text-slate-500">${esc(t.problem)}</span></td><td class="td">${t.status === 'Pending Acceptance' ? `<button class="btn grn" data-act="accept" data-id="${esc(t.id)}">Accept</button> <button class="btn red" data-act="reject" data-id="${esc(t.id)}">Reject</button>` : pill(t.status)}</td></tr>`).join('') : '<tr><td colspan="5" class="td text-center text-teal-600/50">Koi ticket nahi</td></tr>';
+            $('cliList').innerHTML = DB.clients.length ? DB.clients.map(c => `<div class="flex justify-between items-center py-3 border-b border-teal-50"><span><b>${esc(c.name)}</b> <span class="text-xs text-slate-500">@${esc(c.user)}</span></span><button class="btn red" data-act="rmClient" data-id="${esc(c.user)}">Remove</button></div>`).join('') : '<p class="text-xs text-teal-600/60">Abhi koi client nahi</p>';
+        }
+        function fillGh() { $('ghOwner').value = cfg.o; $('ghRepo').value = cfg.r; $('ghBranch').value = cfg.b; $('ghPath').value = cfg.p; $('ghToken').value = ''; $('ghToken').placeholder = 'Token saved ✓ (naya daalne par hi badlega)'; }
+        async function saveGh() {
+            const c = readGh('gh'); if (!c.t) c.t = cfg.t; if (!c.o || !c.r) return showToast('Username aur repo daalein');
+            const b = $('ghBtn'); b.disabled = true; $('ghState').textContent = 'Verifying...';
+            try { const e = await connect(c); if (e) showToast(e); else { showToast('GitHub connected ✓ (private repo)'); fillGh(); refresh(); } } catch (x) { showToast('Network Error!'); } finally { b.disabled = false; $('ghState').textContent = ''; }
+        }
+        function copyLink() {
+            const link = location.href.split('#')[0] + '#setup=' + b64e(JSON.stringify(cfg)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => showToast('Link copy ho gaya - sirf trusted client ko bhejein'), () => prompt('Link copy karein (isme token hai)', link));
+        }
+        async function addClient() {
+            const name = $('cliName').value.replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 60), u = $('cliUser').value.trim().toLowerCase(), p = $('cliPass').value;
+            if (!name || !/^[a-z0-9_.-]{3,30}$/.test(u) || p.length < 6) return showToast('Naam, username (a-z, 0-9) aur password (min 6) daalein');
+            try {
+                const salt = crypto.randomUUID(), h = await hash(p, salt);
+                await mutate(db => { if (db.clients.some(c => c.user === u) || db.admin?.user === u) throw new Error(MSG.exists); db.clients.push({ user: u, name, salt, hash: h }); }, 'Add client');
+                ['cliName', 'cliUser', 'cliPass'].forEach(i => $(i).value = ''); showToast('Client add ho gaya'); render();
+            } catch (x) { showToast(x.message); }
+        }
+        async function changePw() {
+            const o = $('oldPw').value, n = $('newPw').value; if (n.length < 8) return showToast('Naya password 8+ chars');
+            try {
+                if (await hash(o, DB.admin.salt) !== DB.admin.hash) return showToast(MSG.badpw);
+                const salt = crypto.randomUUID(), h = await hash(n, salt);
+                await mutate(db => { db.admin.salt = salt; db.admin.hash = h; }, 'Admin password');
+                $('oldPw').value = ''; $('newPw').value = ''; showToast('Password badal gaya');
+            } catch (x) { showToast(x.message); }
+        }
+
+        // ---- table buttons ----
+        document.addEventListener('click', async e => {
+            const b = e.target.closest('[data-act]'); if (!b || !S) return; const { act, id } = b.dataset;
+            if (act === 'edit') return startEdit(id);
+            if (['accept', 'reject', 'rmClient'].includes(act) && S.role !== 'admin') return;
+            if (act === 'del' && !confirm('Ye device request delete karein?')) return;
+            if (act === 'accept' && !confirm('Accept karne ke baad client edit/delete nahi kar payega. Pakka?')) return;
+            if (act === 'rmClient' && !confirm('Is client ka login hata dein? (uske tickets rahenge)')) return;
+            b.disabled = true;
+            try {
+                if (act === 'del') { await mutate(db => { const i = db.tickets.findIndex(t => t.id === id && t.client === S.user); if (i < 0) throw new Error('Record nahi mila'); if (!EDITABLE.includes(db.tickets[i].status)) throw new Error(MSG.locked); db.tickets.splice(i, 1); }, 'Delete ' + id); if (editing === id) resetForm(); }
+                else if (act === 'rmClient') await mutate(db => { db.clients = db.clients.filter(c => c.user !== id); }, 'Remove client');
+                else await mutate(db => { const t = db.tickets.find(x => x.id === id && x.status === 'Pending Acceptance'); if (!t) throw new Error('Ticket ab pending nahi hai'); t.status = act === 'accept' ? 'Accepted for repair' : 'Rejected'; }, 'Status ' + id);
+                showToast('Done'); render();
+            } catch (x) { showToast(x.message); refresh(); } finally { b.disabled = false; }
+        });
+        init();
     </script>
 </body>
 </html>
