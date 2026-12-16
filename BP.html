@@ -135,23 +135,24 @@
             <div id="pGh" class="panel hidden">
                 <h2 class="h2">☁ GitHub Settings</h2>
                 <p class="text-xs text-teal-700/70 mb-4 leading-relaxed">Ye is device ki settings hain. Repo ya path badalne par naya (khaali) data file use hoga. Doosre devices ke liye neeche se setup link copy karein.</p>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <input id="ghOwner" class="inp" placeholder="GitHub username"><input id="ghRepo" class="inp" placeholder="Private repo">
                     <input id="ghBranch" class="inp" placeholder="Branch (main)"><input id="ghPath" class="inp" placeholder="File path (data/tickets.json)">
-                    <input id="ghToken" type="password" autocomplete="off" class="inp md:col-span-2" placeholder="Fine-grained token">
+                    <input id="ghToken" type="password" autocomplete="off" class="inp sm:col-span-2" placeholder="Fine-grained token">
                 </div>
                 <div class="flex flex-wrap items-center gap-3 mt-4"><button id="ghBtn" class="btn" onclick="saveGh()">Save &amp; Verify</button><button class="btn gry" onclick="copyLink()">Copy device setup link</button><button class="btn red" onclick="forgetDevice()">Is device se hatayein</button><span id="ghState" class="text-xs text-teal-700"></span></div>
             </div>
             <div id="pCli" class="panel hidden">
                 <h2 class="h2">👥 Client Accounts</h2>
-                <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
-                    <input id="cliName" class="inp" placeholder="Client / Shop name"><input id="cliUser" class="inp" placeholder="Username (a-z, 0-9)" autocomplete="off"><input id="cliPass" type="password" class="inp" placeholder="Password (min 6)" autocomplete="new-password"><button class="btn" onclick="addClient()">Add Client</button>
+                <p class="text-xs text-teal-700/70 mb-4 leading-relaxed">Yahan banaya gaya username/password kisi bhi device par seedha chalega - client ko alag setup nahi karna padega.</p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5">
+                    <input id="cliName" class="inp" placeholder="Client / Shop name"><input id="cliUser" class="inp" placeholder="Username (a-z, 0-9)" autocomplete="off"><input id="cliPass" type="password" class="inp" placeholder="Password (min 8)" autocomplete="new-password"><button class="btn sm:col-span-2 !py-4" onclick="addClient()">Add Client</button>
                 </div>
-                <div id="cliList"></div>
+                <div id="cliList" class="max-h-64 overflow-y-auto"></div>
             </div>
             <div id="pPw" class="panel hidden">
                 <h2 class="h2">🔑 Admin Password</h2>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-3"><input id="oldPw" type="password" class="inp" placeholder="Purana password" autocomplete="current-password"><input id="newPw" type="password" class="inp" placeholder="Naya password (min 8)" autocomplete="new-password"><button class="btn" onclick="changePw()">Change</button></div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3"><input id="oldPw" type="password" class="inp" placeholder="Purana password" autocomplete="current-password"><input id="newPw" type="password" class="inp" placeholder="Naya password (min 8)" autocomplete="new-password"><button class="btn sm:col-span-2 !py-4" onclick="changePw()">Change</button></div>
             </div>
         </div>
     </div>
@@ -244,6 +245,42 @@
             throw new Error('Bahut log ek saath save kar rahe hain, dobara try karein');
         }
 
+
+        // ---- client auto-login (bina device setup) ----
+        // Admin ke "Add Client" par GitHub config client ke password se encrypt hoke public clients.json me jaati hai.
+        // Client login karte hi us password se decrypt hoke device apne aap connect ho jata hai.
+        const u8b = u => { let x = ''; u.forEach(c => x += String.fromCharCode(c)); return btoa(x); };
+        const b8u = b => Uint8Array.from(atob(b), c => c.charCodeAt(0));
+        async function aesKey(pw, salt, use) {
+            const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+            return crypto.subtle.deriveKey({ name: 'PBKDF2', salt, iterations: 150000, hash: 'SHA-256' }, k, { name: 'AES-GCM', length: 256 }, false, [use]);
+        }
+        async function encBlob(obj, pw) {
+            const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+            const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await aesKey(pw, salt, 'encrypt'), new TextEncoder().encode(JSON.stringify(obj)));
+            return { s: u8b(salt), i: u8b(iv), c: u8b(new Uint8Array(ct)) };
+        }
+        async function decBlob(e, pw) {
+            const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b8u(e.i) }, await aesKey(pw, b8u(e.s), 'decrypt'), b8u(e.c));
+            return JSON.parse(new TextDecoder().decode(pt));
+        }
+        // clients.json isi site ke repo me rehti hai (jaise roxtronicshub.github.io/BP/ -> repo roxtronicshub/BP)
+        async function pubMutate(fn) {
+            const o = location.hostname.endsWith('.github.io') ? location.hostname.split('.')[0] : '', r = location.pathname.split('/')[1];
+            if (!o || !r) throw new Error('Ye page GitHub Pages par nahi hai');
+            const info = await gh('/repos/' + o + '/' + r); if (info.code !== 200) throw new Error('Site repo (' + r + ') par token ko access nahi hai');
+            const br = info.json.default_branch, url = '/repos/' + o + '/' + r + '/contents/clients.json';
+            for (let i = 0; i < 4; i++) {
+                const g = await gh(url + '?ref=' + encodeURIComponent(br)); let m = { clients: {} }, sha;
+                if (g.code === 200) { m = JSON.parse(b64d(g.json.content)); sha = g.json.sha; } else if (g.code !== 404) throw new Error('clients.json read fail: ' + g.code);
+                m.clients = m.clients || {}; await fn(m);
+                const p = await gh(url, 'PUT', { message: 'Update client logins', branch: br, content: b64e(JSON.stringify(m)), ...(sha ? { sha } : {}) });
+                if (p.code === 200 || p.code === 201) return;
+                if (p.code !== 409 && p.code !== 422) throw new Error('Site repo write nahi hua (token ko ' + r + ' repo par Contents: write chahiye) - ' + p.code);
+            }
+            throw new Error('clients.json save nahi hui, dobara try karein');
+        }
+
         // ---- start / routing ----
         async function init() {
             if (!window.crypto?.subtle) { $('errMsg').textContent = 'Is page ko HTTPS (GitHub Pages) par kholein, nahi to login nahi chalega.'; return show('vError'); }
@@ -279,12 +316,16 @@
         }
         async function doLogin() {
             const u = $('lUser').value.trim().toLowerCase(), p = $('lPass').value; if (!u || !p) return showToast('Username aur password daalein');
-            if (!cfg) { // is device par GitHub abhi connect nahi hai
-                if (u === GATE[0] && p === GATE[1]) { $('lPass').value = ''; return show('vSetup'); }
-                return showToast('Is device par setup nahi hua - admin se setup link lein');
-            }
             const b = $('loginBtn'); b.disabled = true;
             try {
+                if (!cfg) { // is device par GitHub abhi connect nahi hai
+                    if (u === GATE[0] && p === GATE[1]) { $('lPass').value = ''; return show('vSetup'); }
+                    let ent = null;
+                    try { const r = await fetch('clients.json?t=' + Date.now(), { cache: 'no-store' }); if (r.ok) ent = ((await r.json()).clients || {})[u] || null; } catch (e) {}
+                    if (!ent) return showToast('Galat username/password ya is client ka login abhi enable nahi hua - admin se sampark karein');
+                    let c; try { c = await decBlob(ent, p); } catch (e) { return showToast('Galat username ya password'); }
+                    const er = await connect(c); if (er) return showToast(er);
+                }
                 const { db } = await load(); DB = db;
                 const rec = db.admin && db.admin.user === u ? { ...db.admin, role: 'admin', name: 'Admin' } : (db.clients.find(c => c.user === u) ? { ...db.clients.find(c => c.user === u), role: 'client' } : null);
                 if (!rec || await hash(p, rec.salt) !== rec.hash) return showToast('Galat username ya password');
@@ -376,11 +417,14 @@
         }
         async function addClient() {
             const name = $('cliName').value.replace(/[\u0000-\u001f<>]/g, ' ').trim().slice(0, 60), u = $('cliUser').value.trim().toLowerCase(), p = $('cliPass').value;
-            if (!name || !/^[a-z0-9_.-]{3,30}$/.test(u) || p.length < 6) return showToast('Naam, username (a-z, 0-9) aur password (min 6) daalein');
+            if (!name || !/^[a-z0-9_.-]{3,30}$/.test(u) || p.length < 8) return showToast('Naam, username (a-z, 0-9) aur password (min 8) daalein');
             try {
                 const salt = crypto.randomUUID(), h = await hash(p, salt);
                 await mutate(db => { if (db.clients.some(c => c.user === u) || db.admin?.user === u) throw new Error(MSG.exists); db.clients.push({ user: u, name, salt, hash: h }); }, 'Add client');
-                ['cliName', 'cliUser', 'cliPass'].forEach(i => $(i).value = ''); showToast('Client add ho gaya'); render();
+                let note = 'Client add ho gaya - ab kisi bhi device par login chalega';
+                try { const blob = await encBlob(cfg, p); await pubMutate(m => { m.clients[u] = blob; }); note += ' (1-2 min me live)'; }
+                catch (x) { note = 'Client ban gaya, par bina-setup login ON nahi hua: ' + x.message; }
+                ['cliName', 'cliUser', 'cliPass'].forEach(i => $(i).value = ''); showToast(note); render();
             } catch (x) { showToast(x.message); }
         }
         async function changePw() {
@@ -404,7 +448,7 @@
             b.disabled = true;
             try {
                 if (act === 'del') { await mutate(db => { const i = db.tickets.findIndex(t => t.id === id && t.client === S.user); if (i < 0) throw new Error('Record nahi mila'); if (!EDITABLE.includes(db.tickets[i].status)) throw new Error(MSG.locked); db.tickets.splice(i, 1); }, 'Delete ' + id); if (editing === id) resetForm(); }
-                else if (act === 'rmClient') await mutate(db => { db.clients = db.clients.filter(c => c.user !== id); }, 'Remove client');
+                else if (act === 'rmClient') { await mutate(db => { db.clients = db.clients.filter(c => c.user !== id); }, 'Remove client'); try { await pubMutate(m => { delete m.clients[id]; }); } catch (x) {} }
                 else await mutate(db => { const t = db.tickets.find(x => x.id === id && x.status === 'Pending Acceptance'); if (!t) throw new Error('Ticket ab pending nahi hai'); t.status = act === 'accept' ? 'Accepted for repair' : 'Rejected'; }, 'Status ' + id);
                 showToast('Done'); render();
             } catch (x) { showToast(x.message); refresh(); } finally { b.disabled = false; }
