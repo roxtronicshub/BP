@@ -53,6 +53,16 @@
             </div>
             <div id="hubStatusInfo" class="hidden mt-4 md:mt-0 text-xs bg-white/10 px-4 py-2 rounded-full border border-white/20 backdrop-blur-md font-medium">
                 Logged in: <span id="activeHubName" class="font-bold text-yellow-300"></span> | <button onclick="logoutHub()" class="underline ml-1 hover:text-red-300 font-bold uppercase tracking-wider">Logout</button>
+                <span id="menuWrap" class="hidden relative ml-2 align-middle">
+                    <button id="menuBtn" onclick="toggleMenu(event)" aria-label="Menu" class="inline-flex flex-col justify-center gap-[3px] w-7 h-7 px-1.5 rounded-lg bg-white/15 hover:bg-white/30 border border-white/20 align-middle">
+                        <i class="block h-[2px] w-full bg-white rounded"></i><i class="block h-[2px] w-full bg-white rounded"></i><i class="block h-[2px] w-full bg-white rounded"></i>
+                    </button>
+                    <div id="menuDrop" class="hidden absolute right-0 top-full mt-3 w-56 bg-white text-teal-900 rounded-2xl shadow-2xl border border-teal-100 overflow-hidden z-[120] text-left normal-case">
+                        <button onclick="openPanel('pGh')" class="w-full text-left px-5 py-3 text-xs font-extrabold uppercase tracking-wider hover:bg-teal-50 border-b border-teal-50">&#9729; GitHub Settings</button>
+                        <button onclick="openPanel('pCli')" class="w-full text-left px-5 py-3 text-xs font-extrabold uppercase tracking-wider hover:bg-teal-50 border-b border-teal-50">&#128101; Client Accounts</button>
+                        <button onclick="openPanel('pPw')" class="w-full text-left px-5 py-3 text-xs font-extrabold uppercase tracking-wider hover:bg-teal-50">&#128273; Admin Password</button>
+                    </div>
+                </span>
             </div>
         </div>
     </nav>
@@ -115,7 +125,14 @@
                 </div>
                 <div class="overflow-x-auto"><table class="w-full"><thead><tr class="bg-white border-b border-teal-100 text-teal-600"><th class="th">ID</th><th class="th">Client</th><th class="th">Customer</th><th class="th">Device</th><th class="th">Action</th></tr></thead><tbody id="adminBody"></tbody></table></div>
             </div>
-            <div class="card">
+        </div>
+    </main>
+
+    <!-- Admin Settings Panel (hamburger menu se khulta hai) -->
+    <div id="settingsModal" class="fixed inset-0 flex items-center justify-center z-[200] hidden modal-overlay p-4" onclick="if(event.target===this)closePanel()">
+        <div class="bg-white rounded-[2rem] shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto border border-teal-100 p-8 relative">
+            <button onclick="closePanel()" class="absolute top-5 right-6 text-teal-700 hover:text-red-500 text-xl font-black leading-none" aria-label="Close">&times;</button>
+            <div id="pGh" class="panel hidden">
                 <h2 class="h2">☁ GitHub Settings</h2>
                 <p class="text-xs text-teal-700/70 mb-4 leading-relaxed">Ye is device ki settings hain. Repo ya path badalne par naya (khaali) data file use hoga. Doosre devices ke liye neeche se setup link copy karein.</p>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -125,19 +142,19 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-3 mt-4"><button id="ghBtn" class="btn" onclick="saveGh()">Save &amp; Verify</button><button class="btn gry" onclick="copyLink()">Copy device setup link</button><button class="btn red" onclick="forgetDevice()">Is device se hatayein</button><span id="ghState" class="text-xs text-teal-700"></span></div>
             </div>
-            <div class="card">
+            <div id="pCli" class="panel hidden">
                 <h2 class="h2">👥 Client Accounts</h2>
                 <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mb-4">
                     <input id="cliName" class="inp" placeholder="Client / Shop name"><input id="cliUser" class="inp" placeholder="Username (a-z, 0-9)" autocomplete="off"><input id="cliPass" type="password" class="inp" placeholder="Password (min 6)" autocomplete="new-password"><button class="btn" onclick="addClient()">Add Client</button>
                 </div>
                 <div id="cliList"></div>
             </div>
-            <div class="card">
+            <div id="pPw" class="panel hidden">
                 <h2 class="h2">🔑 Admin Password</h2>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-3"><input id="oldPw" type="password" class="inp" placeholder="Purana password" autocomplete="current-password"><input id="newPw" type="password" class="inp" placeholder="Naya password (min 8)" autocomplete="new-password"><button class="btn" onclick="changePw()">Change</button></div>
             </div>
         </div>
-    </main>
+    </div>
 
     <!-- Success Modal -->
     <div id="successModal" class="fixed inset-0 flex items-center justify-center z-[200] hidden modal-overlay p-4">
@@ -276,10 +293,23 @@
         }
         function enter() {
             $('hubStatusInfo').classList.remove('hidden'); $('activeHubName').textContent = `${S.name} (${S.role})`;
+            $('menuWrap').classList.toggle('hidden', S.role !== 'admin');
             if (S.role === 'admin') { fillGh(); show('vAdmin'); } else show('vClient');
             render();
         }
-        function logoutHub() { S = null; saveS(); resetForm(); $('hubStatusInfo').classList.add('hidden'); show('vLogin'); }
+
+        // ---- hamburger menu + settings panels ----
+        function closeMenu() { $('menuDrop').classList.add('hidden'); }
+        function toggleMenu(e) { e.stopPropagation(); $('menuDrop').classList.toggle('hidden'); }
+        function openPanel(id) {
+            closeMenu();
+            document.querySelectorAll('#settingsModal .panel').forEach(p => p.classList.toggle('hidden', p.id !== id));
+            $('settingsModal').classList.remove('hidden');
+        }
+        function closePanel() { $('settingsModal').classList.add('hidden'); }
+        document.addEventListener('click', e => { if (!e.target.closest('#menuWrap')) closeMenu(); });
+        document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeMenu(); closePanel(); } });
+        function logoutHub() { closePanel(); closeMenu(); $('menuWrap').classList.add('hidden'); S = null; saveS(); resetForm(); $('hubStatusInfo').classList.add('hidden'); show('vLogin'); }
         function forgetDevice() { if (!confirm('Is device se GitHub settings hata dein?')) return; store.removeItem('ct_cfg'); cfg = null; logoutHub(); }
         const render = () => S && (S.role === 'admin' ? renderAdmin() : renderMine());
         async function refresh() { try { DB = (await load()).db; render(); } catch (e) { showToast(e.message); } }
