@@ -230,8 +230,8 @@
             if (r.code === 404) return { db: { tickets: [], clients: [] }, sha: null };
             if (r.code === 401) throw new Error('Token galat ya expire ho gaya');
             if (r.code !== 200) throw new Error('GitHub error ' + r.code);
-            if (!r.json.content) throw new Error('Data file 1MB se badi ho gayi');
-            const db = JSON.parse(b64d(r.json.content)); db.tickets = db.tickets || []; db.clients = db.clients || [];
+            if (r.json.content === undefined) throw new Error('Data file 1MB se badi ho gayi');
+            const txt = b64d(r.json.content).trim(); let db; try { db = txt ? JSON.parse(txt) : {}; } catch (e) { throw new Error('Data file (' + cfg.p + ') kharab hai - GitHub me us file ko {} se badal dein'); } db.tickets = db.tickets || []; db.clients = db.clients || [];
             return { db, sha: r.json.sha };
         }
         // fresh load -> fn(db) -> save. Conflict par dobara try (do log ek saath likhein to bhi data nahi tootta)
@@ -272,7 +272,7 @@
             const br = info.json.default_branch, url = '/repos/' + o + '/' + r + '/contents/clients.json';
             for (let i = 0; i < 4; i++) {
                 const g = await gh(url + '?ref=' + encodeURIComponent(br)); let m = { clients: {} }, sha;
-                if (g.code === 200) { m = JSON.parse(b64d(g.json.content)); sha = g.json.sha; } else if (g.code !== 404) throw new Error('clients.json read fail: ' + g.code);
+                if (g.code === 200) { const t = b64d(g.json.content || '').trim(); try { m = t ? JSON.parse(t) : { clients: {} }; } catch (e) { m = { clients: {} }; } sha = g.json.sha; } else if (g.code !== 404) throw new Error('clients.json read fail: ' + g.code);
                 m.clients = m.clients || {}; await fn(m);
                 const p = await gh(url, 'PUT', { message: 'Update client logins', branch: br, content: b64e(JSON.stringify(m)), ...(sha ? { sha } : {}) });
                 if (p.code === 200 || p.code === 201) return;
