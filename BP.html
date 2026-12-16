@@ -4,6 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CareTech | Medical Device Service Portal</title>
+    <!-- PWA: phone me app ki tarah install (URL bar nahi dikhega) -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#064e3b">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="CareTech">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <link rel="apple-touch-icon" href="icon-180.png">
+    <link rel="icon" type="image/png" href="icon-192.png">
     <!-- Tailwind CSS for styling -->
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Lexend:wght@700;800&display=swap" rel="stylesheet">
@@ -195,6 +204,9 @@
             </div>
         </div>
     </div>
+
+    <!-- Install App button (sirf tab dikhta hai jab browser install allow kare) -->
+    <button id="installBtn" onclick="installApp()" class="hidden fixed bottom-5 right-5 z-[250] btn grn shadow-2xl !py-3">📲 Install App</button>
 
     <!-- Toast Notification -->
     <div id="toast" class="fixed bottom-8 left-1/2 -translate-x-1/2 hidden bg-teal-900 text-white px-8 py-4 rounded-2xl shadow-2xl shadow-teal-900/30 text-[10px] font-black uppercase tracking-widest z-[300] border border-teal-700"></div>
@@ -521,6 +533,12 @@
                 showToast(act === 'adel' ? 'Entry delete ho gayi' : act === 'unaccept' ? 'Wapas Pending ho gayi' : 'Done'); render();
             } catch (x) { showToast(x.message); refresh(); } finally { b.disabled = false; }
         });
+        // ---- PWA install ----
+        let deferredInstall = null;
+        if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+        window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; $('installBtn').classList.remove('hidden'); });
+        window.addEventListener('appinstalled', () => { deferredInstall = null; $('installBtn').classList.add('hidden'); showToast('App install ho gaya'); });
+        async function installApp() { if (!deferredInstall) return; deferredInstall.prompt(); await deferredInstall.userChoice; deferredInstall = null; $('installBtn').classList.add('hidden'); }
         document.addEventListener('change', async e => {
             const sel = e.target.closest('select[data-setstatus]'); if (!sel || !S || S.role !== 'admin') return;
             const id = sel.dataset.setstatus, val = sel.value; sel.disabled = true;
