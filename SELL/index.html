@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dukaan Post</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#0c4a38">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#eef1f0;--card:#fff;--ink:#12211b;--mute:#5d6f67;--line:#d5ded9;--brand:#0c4a38;--go:#128a52;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1714;--card:#18231f;--ink:#ecf3ef;--mute:#9db0a7;--line:#31443b;--brand:#0c3b2d;--go:#168f58;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.4 system-ui,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:110px}
+header{background:var(--brand);color:#fff;padding:18px 20px 52px}
+header h1{margin:0;font-size:22px}
+header p{margin:2px 0 0;opacity:.75;font-size:14px}
+main{max-width:480px;margin:-36px auto 0;padding:0 14px}
+section{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:14px}
+h2{font-size:16px;margin:0 0 10px}
+#cv{width:100%;border-radius:10px;display:none;margin-bottom:12px}
+#empty{border:2px dashed var(--line);border-radius:10px;padding:44px 12px;text-align:center;color:var(--mute);margin-bottom:12px}
+#cv[style*="block"]~#empty{display:none}
+.row{display:flex;gap:8px}
+.row>*{flex:1;min-width:0}
+label{display:block;font-size:13px;color:var(--mute)}
+input{width:100%;margin:4px 0 10px;padding:12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink);font:inherit}
+button,.btn{padding:13px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 15px system-ui,sans-serif;text-align:center;cursor:pointer}
+.btn{font-size:15px}
+.btn.main{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn:focus-within,button:focus-visible,input:focus{outline:3px solid #e8b70e;outline-offset:1px}
+.file{position:absolute;opacity:0;width:1px;height:1px}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 14px calc(12px + env(safe-area-inset-bottom))}
+#send{display:block;width:100%;max-width:452px;margin:auto;background:var(--go);border:0;color:#fff;font-size:17px;padding:16px}
+#list{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#list img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;cursor:pointer}
+#list:empty::after{content:"Abhi kuch save nahi hai";grid-column:1/-1;color:var(--mute);font-size:14px}
+#msg{position:fixed;left:50%;bottom:100px;transform:translateX(-50%);width:max-content;max-width:90%;background:#12211b;color:#fff;padding:10px 16px;border-radius:10px;display:none}
+html{-webkit-tap-highlight-color:transparent}
+body{max-width:480px;margin:auto;padding-bottom:170px;overscroll-behavior-y:contain}
+header{padding-top:calc(18px + env(safe-area-inset-top));user-select:none}
+footer{max-width:480px;margin:auto;padding-top:10px}
+button:active,.btn:active{transform:scale(.97)}
+#savedView{display:none}
+body.saved #savedView{display:block}
+body.saved main>section:not(#savedView),body.saved #send{display:none}
+body.saved{padding-bottom:100px}
+nav{display:flex;margin-top:8px}
+footer nav button{flex:1;background:none;color:var(--mute);padding:8px;font-size:14px}
+footer nav button[aria-current]{color:var(--ink);background:var(--bg)}
+#msg{bottom:180px}
+
+header{position:relative}main{position:relative}
+#menu{position:absolute;right:12px;top:calc(14px + env(safe-area-inset-top));background:none;border:0;color:#fff;font-size:26px;padding:4px 10px}
+dialog{width:min(92%,420px);border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.55)}
+dialog label{margin-bottom:8px}
+dialog input[type=checkbox]{width:auto;margin:0 8px 0 0}
+</style>
+</head>
+<body>
+<header><button id="menu" aria-label="Settings">☰</button><h1>Dukaan Post</h1><p>Photo, price aur share, sab ek jagah</p><button id="install" hidden>App install karo</button></header>
+<main>
+<section>
+<canvas id="cv"></canvas>
+<div id="empty">Saman ki photo yahan dikhegi</div>
+<div class="row">
+<label class="btn main">Photo lo<input class="file" id="cam" type="file" accept="image/*" capture="environment"></label>
+<label class="btn">Gallery<input class="file" id="gal" type="file" accept="image/*"></label>
+</div>
+</section>
+<section>
+<h2>Saman ki detail</h2>
+<label>Naam<input id="name" placeholder="Jaise: Steel bottle 1L"></label>
+<div class="row">
+<label>MRP ₹<input id="mrp" type="number" inputmode="decimal"></label>
+<label>Price ₹<input id="price" type="number" inputmode="decimal"></label>
+<label>Off %<input id="off" type="number" inputmode="decimal"></label>
+</div>
+<div class="row"><button id="sold">SOLD mark karo</button><button id="save">Save karo</button></div>
+</section>
+<section id="savedView"><h2>Saved saman</h2><div id="list"></div></section>
+</main>
+<footer><button id="send" type="button">WhatsApp par bhejo</button><nav><button id="tNew" aria-current="page">Nayi post</button><button id="tSaved">Saved</button></nav></footer>
+<dialog id="set">
+<h2>Shop settings</h2>
+<label>Shop name<input id="shop" maxlength="30" placeholder="Jaise: Sharma Collection"></label>
+<label>Order wala WhatsApp number<input id="phone" type="tel" inputmode="numeric" placeholder="10 digit mobile number"></label>
+<label><input type="checkbox" id="title">Photo ke upar title</label>
+<label><input type="checkbox" id="wm">Photo par watermark</label>
+<div class="row"><button id="cancel">Band karo</button><button id="ok">Settings save karo</button></div>
+</dialog>
+<div id="msg" role="status"></div>
+<script>
+let mt;
+function toast(t){const m=document.getElementById('msg');m.textContent=t;m.style.display='block';clearTimeout(mt);mt=setTimeout(()=>m.style.display='none',3500);}
+const $=id=>document.getElementById(id), cv=$('cv'), x=cv.getContext('2d');
+let cfg={phone:'',shop:'',title:true,wm:false};
+try{Object.assign(cfg,JSON.parse(localStorage.getItem('dukaanCfg')));}catch(e){}
+let photo=null, raw=null, sold=false, id=null, file=null, db=null, ver=0;
+
+function draw(){
+  file=null; const v=++ver;
+  if(!photo) return;
+  const W=cv.width=1080, H=cv.height=Math.round(W*photo.height/photo.width), band=230;
+  cv.height=H+band; cv.style.display='block';
+  x.drawImage(photo,0,0,W,H);
+  x.fillStyle='#ffd21f'; x.fillRect(0,H,W,band);
+  x.fillStyle='#14231d'; x.textAlign='left'; x.textBaseline='alphabetic';
+  x.font='bold 52px system-ui'; x.fillText($('name').value,36,H+70,W-72);
+  const m=+$('mrp').value, p=+$('price').value, o=+$('off').value;
+  let left=36;
+  if(p){x.font='bold 120px system-ui'; const t='₹'+p; x.fillText(t,left,H+195); left+=x.measureText(t).width+32;}
+  if(m){x.font='52px system-ui'; const t='MRP ₹'+m; x.fillText(t,left,H+190);
+    if(p&&p<m) x.fillRect(left,H+170,x.measureText(t).width,6);}
+  if(o>0){x.fillStyle='#c4161c'; x.beginPath(); x.arc(W-140,H,115,0,7); x.fill();
+    x.fillStyle='#fff'; x.textAlign='center'; x.font='bold 70px system-ui';
+    x.fillText(Math.round(o)+'%',W-140,H+10); x.font='bold 42px system-ui'; x.fillText('OFF',W-140,H+60);}
+  const sn=cfg.shop;
+  if(sn&&cfg.wm){x.save(); x.translate(W/2,H/2); x.rotate(-0.5); x.textAlign='center';
+    x.font='bold 100px system-ui'; x.fillStyle='rgba(255,255,255,.35)'; x.strokeStyle='rgba(0,0,0,.2)'; x.lineWidth=2;
+    x.fillText(sn,0,0,W*.85); x.strokeText(sn,0,0,W*.85); x.restore();}
+  if(sn&&cfg.title){x.save(); x.fillStyle='rgba(12,74,56,.9)'; x.fillRect(0,0,W,120);
+    x.fillStyle='#fff'; x.textAlign='center'; x.textBaseline='middle'; x.font='bold 64px system-ui';
+    x.fillText(sn,W/2,62,W-60); x.restore();}
+  if(id){x.fillStyle='#14231d'; x.textAlign='right'; x.font='bold 40px system-ui'; x.fillText(code(),W-36,H+205);}
+  if(sold){x.save(); x.translate(W/2,H/2); x.rotate(-0.35); x.textAlign='center';
+    x.fillStyle='rgba(196,22,28,.9)'; x.fillRect(-420,-130,840,260);
+    x.fillStyle='#fff'; x.font='bold 200px system-ui'; x.fillText('SOLD',0,70); x.restore();}
+  // share ke liye file pehle se taiyar rakho
+  cv.toBlob(b=>{if(v===ver) file=new File([b],'saman.jpg',{type:'image/jpeg'});},'image/jpeg',0.9);
+}
+
+function load(blob){
+  const img=new Image();
+  img.onload=()=>{
+    // badi photo chhoti karo taaki storage na bhare
+    const s=Math.min(1,1080/img.width), c=document.createElement('canvas');
+    c.width=img.width*s; c.height=img.height*s;
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    photo=c; c.toBlob(b=>raw=b,'image/jpeg',0.9);
+    URL.revokeObjectURL(img.src); draw();
+  };
+  img.src=URL.createObjectURL(blob);
+}
+$('cam').onchange=$('gal').onchange=e=>{
+  const f=e.target.files[0]; if(!f) return;
+  id=Date.now(); sold=false; $('sold').textContent='SOLD mark karo';
+  ['name','mrp','price','off'].forEach(k=>$(k).value='');
+  load(f); e.target.value='';
+};
+
+// price daalo to % nikle, % daalo to price nikle
+$('name').oninput=draw;
+$('mrp').oninput=$('price').oninput=()=>{
+  const m=+$('mrp').value,p=+$('price').value;
+  $('off').value=m&&p&&p<m?Math.round((m-p)*100/m):''; draw();
+};
+$('off').oninput=()=>{
+  const m=+$('mrp').value,o=+$('off').value;
+  if(m) $('price').value=Math.round(m*(1-o/100)); draw();
+};
+$('sold').onclick=()=>{sold=!sold; $('sold').textContent=sold?'SOLD hatao':'SOLD mark karo'; draw();};
+
+const code=()=>'#'+String(id).slice(-6);
+function caption(){
+  const n=$('name').value,m=$('mrp').value,p=$('price').value,o=$('off').value;
+  return [cfg.shop?'*'+cfg.shop+'*':'',sold?'❌ SOLD OUT':'',n,m?'MRP: ₹'+m:'',p?'Offer price: ₹'+p:'',o?o+'% OFF':''].concat(cfg.phone&&!sold?['','🛒 Mujhe chahiye, yahan tap karo:','https://wa.me/'+cfg.phone+'?text='+encodeURIComponent('Mujhe ye chahiye: '+code()+' '+n+(p?' ₹'+p:''))]:[]).filter((t,i)=>t||i>1).join('\n');
+}
+$('send').onclick=async()=>{
+  if(!file) return toast('Pehle photo lo');
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],text:caption()}); save();}catch(e){}
+  }else{
+    const a=document.createElement('a'); a.href=URL.createObjectURL(file); a.download='saman.jpg'; a.click();
+    toast('Yahan direct share nahi chalta. Photo download ho gayi, WhatsApp me attach karo.');
+  }
+};
+
+const store=m=>db.transaction('items',m).objectStore('items');
+function save(){
+  if(!raw||!db) return false;
+  id=id||Date.now();
+  store('readwrite').put({id,raw,sold,name:$('name').value,mrp:$('mrp').value,price:$('price').value,off:$('off').value}).onsuccess=list;
+  return true;
+}
+$('save').onclick=()=>toast(save()?'Save ho gaya':'Save nahi hua, pehle photo lo');
+function list(){
+  store('readonly').getAll().onsuccess=e=>{
+    $('list').innerHTML='';
+    e.target.result.reverse().forEach(it=>{
+      const i=new Image(); i.src=URL.createObjectURL(it.raw); i.alt=it.name;
+      if(it.sold) i.style.opacity=.35;
+      i.onclick=()=>{
+        id=it.id; sold=it.sold; ['name','mrp','price','off'].forEach(k=>$(k).value=it[k]);
+        $('sold').textContent=sold?'SOLD hatao':'SOLD mark karo'; load(it.raw); tab(false);
+      };
+      $('list').append(i);
+    });
+  };
+}
+function tab(saved){
+  document.body.classList.toggle('saved',saved);
+  $(saved?'tSaved':'tNew').setAttribute('aria-current','page');
+  $(saved?'tNew':'tSaved').removeAttribute('aria-current');
+  scrollTo(0,0);
+}
+$('tNew').onclick=()=>tab(false);
+$('tSaved').onclick=()=>tab(true);
+$('menu').onclick=()=>{$('shop').value=cfg.shop; $('phone').value=cfg.phone; $('title').checked=cfg.title; $('wm').checked=cfg.wm; $('set').showModal();};
+$('cancel').onclick=()=>$('set').close();
+$('ok').onclick=()=>{
+  let ph=$('phone').value.replace(/\D/g,'').replace(/^0/,'');
+  if(ph.length===10) ph='91'+ph;
+  if(ph&&!/^91\d{10}$/.test(ph)) return toast('Number 10 digit ka daalo');
+  cfg={phone:ph,shop:$('shop').value.trim(),title:$('title').checked,wm:$('wm').checked};
+  try{localStorage.setItem('dukaanCfg',JSON.stringify(cfg));}catch(e){}
+  $('set').close(); draw(); toast('Settings save ho gayi');
+};
+const r=indexedDB.open('dukaan',1);
+r.onupgradeneeded=()=>r.result.createObjectStore('items',{keyPath:'id'});
+r.onsuccess=()=>{db=r.result; list();};
+if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+let ask;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;$('install').hidden=false;});
+$('install').onclick=()=>{ask.prompt();$('install').hidden=true;};
+navigator.storage&&navigator.storage.persist&&navigator.storage.persist();
+</script>
+</body>
+</html>
