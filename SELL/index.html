@@ -76,6 +76,7 @@ section{position:relative}
 <label class="btn main">Photo lo<input class="file" id="cam" type="file" accept="image/*" capture="environment"></label>
 <label class="btn">Gallery<input class="file" id="gal" type="file" accept="image/*"></label>
 </div>
+<label class="btn" style="margin-top:8px;color:var(--ink)">Collage (2 se 4 photo chuno)<input class="file" id="col" type="file" accept="image/*" multiple></label>
 </section>
 <section>
 <h2>Saman ki detail</h2>
@@ -85,6 +86,8 @@ section{position:relative}
 <label>Price ₹<input id="price" type="number" inputmode="decimal"></label>
 <label>Off %<input id="off" type="number" inputmode="decimal"></label>
 </div>
+<div class="row"><label>Quantity<input id="qty" type="number" inputmode="numeric" min="0"></label><label>Size / color<input id="size" maxlength="40" placeholder="M, L / Red"></label></div>
+<button id="one" style="width:100%;margin-bottom:8px">1 piece bik gaya</button>
 <div class="row"><button id="sold">SOLD mark karo</button><button id="save">Save karo</button></div>
 </section>
 <section id="savedView"><h2>Saved saman</h2><div id="list"></div></section>
@@ -116,17 +119,18 @@ let photo=null, raw=null, sold=false, id=null, file=null, db=null, ver=0;
 function draw(){
   file=null; const v=++ver;
   if(!photo) return;
-  const W=cv.width=1080, H=cv.height=Math.round(W*photo.height/photo.width), band=230;
+  const W=cv.width=1080, H=cv.height=Math.round(W*photo.height/photo.width), band=280;
   cv.height=H+band; cv.style.display='block';
   x.drawImage(photo,0,0,W,H);
   x.fillStyle='#ffd21f'; x.fillRect(0,H,W,band);
   x.fillStyle='#14231d'; x.textAlign='left'; x.textBaseline='alphabetic';
-  x.font='bold 52px system-ui'; x.fillText($('name').value,36,H+70,W-72);
+  x.font='bold 52px system-ui'; x.fillText($('name').value,36,H+68,W-300);
+  x.font='40px system-ui'; x.fillText([$('size').value,+$('qty').value>0?$('qty').value+' pcs':''].filter(Boolean).join('  |  '),36,H+130,W-300);
   const m=+$('mrp').value, p=+$('price').value, o=+$('off').value;
   let left=36;
-  if(p){x.font='bold 120px system-ui'; const t='₹'+p; x.fillText(t,left,H+195); left+=x.measureText(t).width+32;}
-  if(m){x.font='52px system-ui'; const t='MRP ₹'+m; x.fillText(t,left,H+190);
-    if(p&&p<m) x.fillRect(left,H+170,x.measureText(t).width,6);}
+  if(p){x.font='bold 120px system-ui'; const t='₹'+p; x.fillText(t,left,H+245); left+=x.measureText(t).width+32;}
+  if(m){x.font='52px system-ui'; const t='MRP ₹'+m; x.fillText(t,left,H+240);
+    if(p&&p<m) x.fillRect(left,H+220,x.measureText(t).width,6);}
   if(o>0){x.fillStyle='#c4161c'; x.beginPath(); x.arc(W-140,H,115,0,7); x.fill();
     x.fillStyle='#fff'; x.textAlign='center'; x.font='bold 70px system-ui';
     x.fillText(Math.round(o)+'%',W-140,H+10); x.font='bold 42px system-ui'; x.fillText('OFF',W-140,H+60);}
@@ -156,15 +160,41 @@ function load(blob){
   };
   img.src=URL.createObjectURL(blob);
 }
+$('col').onchange=async e=>{
+  const files=[...e.target.files]; e.target.value='';
+  if(files.length<2||files.length>4) return toast('2 se 4 photo chuno');
+  const imgs=await Promise.all(files.map(f=>createImageBitmap(f))).catch(()=>null);
+  if(!imgs) return toast('Koi photo khul nahi payi');
+  const c=document.createElement('canvas'), g=c.getContext('2d'); c.width=c.height=1080;
+  g.fillStyle='#fff'; g.fillRect(0,0,1080,1080);
+  const n=imgs.length, h=536;
+  const boxes=n===2?[[0,0,h,1080],[544,0,h,1080]]
+    :n===3?[[0,0,1080,h],[0,544,h,h],[544,544,h,h]]
+    :[[0,0,h,h],[544,0,h,h],[0,544,h,h],[544,544,h,h]];
+  imgs.forEach((im,i)=>{ // har photo box me bhar do, beech se
+    const [bx,by,bw,bh]=boxes[i], k=Math.max(bw/im.width,bh/im.height), sw=bw/k, sh=bh/k;
+    g.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,bx,by,bw,bh);
+  });
+  id=Date.now(); sold=false; $('sold').textContent='SOLD mark karo';
+  ['name','mrp','price','off','qty','size'].forEach(k=>$(k).value='');
+  c.toBlob(load,'image/jpeg',0.92);
+};
 $('cam').onchange=$('gal').onchange=e=>{
   const f=e.target.files[0]; if(!f) return;
   id=Date.now(); sold=false; $('sold').textContent='SOLD mark karo';
-  ['name','mrp','price','off'].forEach(k=>$(k).value='');
+  ['name','mrp','price','off','qty','size'].forEach(k=>$(k).value='');
   load(f); e.target.value='';
 };
 
 // price daalo to % nikle, % daalo to price nikle
-$('name').oninput=draw;
+$('name').oninput=$('size').oninput=$('qty').oninput=draw;
+$('one').onclick=()=>{
+  const q=+$('qty').value;
+  if(!(q>0)) return toast('Pehle quantity daalo');
+  $('qty').value=q-1;
+  if(q===1){sold=true; $('sold').textContent='SOLD hatao';}
+  draw(); toast(save()?(q-1)+' piece bache':'Save nahi hua, Save karo dabao');
+};
 $('mrp').oninput=$('price').oninput=()=>{
   const m=+$('mrp').value,p=+$('price').value;
   $('off').value=m&&p&&p<m?Math.round((m-p)*100/m):''; draw();
@@ -178,7 +208,8 @@ $('sold').onclick=()=>{sold=!sold; $('sold').textContent=sold?'SOLD hatao':'SOLD
 const code=()=>'#'+String(id).slice(-6);
 function caption(){
   const n=$('name').value,m=$('mrp').value,p=$('price').value,o=$('off').value;
-  return [cfg.shop?'*'+cfg.shop+'*':'',sold?'❌ SOLD OUT':'',n,m?'MRP: ₹'+m:'',p?'Offer price: ₹'+p:'',o?o+'% OFF':''].concat(cfg.phone&&!sold?['','🛒 Mujhe chahiye, yahan tap karo:','https://wa.me/'+cfg.phone+'?text='+encodeURIComponent('Mujhe ye chahiye: '+code()+' '+n+(p?' ₹'+p:''))]:[]).filter((t,i)=>t||i>1).join('\n');
+  const z=$('size').value,q=$('qty').value;
+  return [cfg.shop?'*'+cfg.shop+'*':'',sold?'❌ SOLD OUT':'',n,z?'Size/Color: '+z:'',+q>0&&!sold?'Available: '+q+' pcs':'',m?'MRP: ₹'+m:'',p?'Offer price: ₹'+p:'',o?o+'% OFF':''].concat(cfg.phone&&!sold?['','🛒 Mujhe chahiye, yahan tap karo:','https://wa.me/'+cfg.phone+'?text='+encodeURIComponent('Mujhe ye chahiye: '+code()+' '+n+(p?' ₹'+p:''))]:[]).filter((t,i)=>t||i>1).join('\n');
 }
 $('send').onclick=async()=>{
   if(!file) return toast('Pehle photo lo');
@@ -194,7 +225,7 @@ const store=m=>db.transaction('items',m).objectStore('items');
 function save(){
   if(!raw||!db) return false;
   id=id||Date.now();
-  store('readwrite').put({id,raw,sold,name:$('name').value,mrp:$('mrp').value,price:$('price').value,off:$('off').value}).onsuccess=list;
+  store('readwrite').put({id,raw,sold,name:$('name').value,mrp:$('mrp').value,price:$('price').value,off:$('off').value,qty:$('qty').value,size:$('size').value}).onsuccess=list;
   return true;
 }
 $('save').onclick=()=>toast(save()?'Save ho gaya':'Save nahi hua, pehle photo lo');
@@ -205,7 +236,7 @@ function list(){
       const i=new Image(); i.src=URL.createObjectURL(it.raw); i.alt=it.name;
       if(it.sold) i.style.opacity=.35;
       i.onclick=()=>{
-        id=it.id; sold=it.sold; ['name','mrp','price','off'].forEach(k=>$(k).value=it[k]);
+        id=it.id; sold=it.sold; ['name','mrp','price','off','qty','size'].forEach(k=>$(k).value=it[k]??'');
         $('sold').textContent=sold?'SOLD hatao':'SOLD mark karo'; load(it.raw); tab(false);
       };
       $('list').append(i);
