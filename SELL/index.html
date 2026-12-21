@@ -133,7 +133,6 @@ function draw(){
   if(sn&&cfg.title){x.save(); x.fillStyle='rgba(12,74,56,.9)'; x.fillRect(0,0,W,120);
     x.fillStyle='#fff'; x.textAlign='center'; x.textBaseline='middle'; x.font='bold 64px system-ui';
     x.fillText(sn,W/2,62,W-60); x.restore();}
-  if(id){x.fillStyle='#14231d'; x.textAlign='right'; x.font='bold 40px system-ui'; x.fillText(code(),W-36,H+205);}
   if(sold){x.save(); x.translate(W/2,H/2); x.rotate(-0.35); x.textAlign='center';
     x.fillStyle='rgba(196,22,28,.9)'; x.fillRect(-420,-130,840,260);
     x.fillStyle='#fff'; x.font='bold 200px system-ui'; x.fillText('SOLD',0,70); x.restore();}
