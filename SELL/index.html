@@ -60,6 +60,9 @@ section{position:relative}
 #crop{display:none;position:absolute;right:22px;top:90px;background:rgba(0,0,0,.7);border:0;color:#fff;padding:10px 12px}
 #cv[style*="block"]~#crop{display:block}
 #cc{display:block;margin:0 auto 12px;max-width:100%;max-height:60vh;touch-action:none}
+#sizes{margin-bottom:10px}
+#sizes button{padding:9px 4px}
+#sizes button[aria-pressed=true]{background:var(--brand);color:#fff}
 </style>
 </head>
 <body>
@@ -96,7 +99,8 @@ section{position:relative}
 <div class="row"><button id="cancel">Band karo</button><button id="ok">Settings save karo</button></div>
 </dialog>
 <dialog id="cropBox">
-<h2>Jo hissa rakhna hai us par ungli ghumao</h2>
+<h2>Frame khisakao, kone kheench kar size badlo</h2>
+<div class="row" id="sizes"><button data-r="1">1:1</button><button data-r="0.8">4:5</button><button data-r="0.75">3:4</button><button data-r="0">Free</button></div>
 <canvas id="cc"></canvas>
 <div class="row"><button id="cBack">Band karo</button><button id="cFull">Poori photo</button><button id="cOk">Crop karo</button></div>
 </dialog>
@@ -228,35 +232,63 @@ $('ok').onclick=()=>{
 };
 let orig=null, sel=null, from=null;
 const cc=$('cc'), cx=cc.getContext('2d');
+let ratio=1, drag=null;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const scale=()=>cc.width/cc.getBoundingClientRect().width;
+const corners=()=>[[sel.x,sel.y,-1,-1],[sel.x+sel.w,sel.y,1,-1],[sel.x,sel.y+sel.h,-1,1],[sel.x+sel.w,sel.y+sel.h,1,1]];
 function paint(){
   cx.drawImage(orig,0,0);
-  if(!sel) return;
   cx.fillStyle='rgba(0,0,0,.55)';
   cx.beginPath(); cx.rect(0,0,cc.width,cc.height); cx.rect(sel.x,sel.y,sel.w,sel.h); cx.fill('evenodd');
-  cx.strokeStyle='#ffd21f'; cx.lineWidth=8; cx.strokeRect(sel.x,sel.y,sel.w,sel.h);
+  const k=scale();
+  cx.strokeStyle='#ffd21f'; cx.lineWidth=2*k; cx.strokeRect(sel.x,sel.y,sel.w,sel.h);
+  cx.fillStyle='#ffd21f';
+  corners().forEach(([px,py])=>{cx.beginPath(); cx.arc(px,py,9*k,0,7); cx.fill();});
 }
+function preset(r){
+  ratio=r;
+  let w=cc.width*.9, h=cc.height*.9;
+  if(r){ if(w/h>r) w=h*r; else h=w/r; }
+  else w=Math.min(w,h/.6);
+  sel={x:(cc.width-w)/2, y:(cc.height-h)/2, w, h};
+  document.querySelectorAll('#sizes button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.r===r));
+  paint();
+}
+document.querySelectorAll('#sizes button').forEach(b=>b.onclick=()=>preset(+b.dataset.r));
 const point=e=>{
-  const b=cc.getBoundingClientRect(), lim=(v,m)=>Math.max(0,Math.min(m,v));
-  return {x:lim((e.clientX-b.left)*cc.width/b.width,cc.width), y:lim((e.clientY-b.top)*cc.height/b.height,cc.height)};
+  const b=cc.getBoundingClientRect(), k=scale();
+  return {x:(e.clientX-b.left)*k, y:(e.clientY-b.top)*k};
 };
-cc.onpointerdown=e=>{from=point(e); cc.setPointerCapture(e.pointerId);};
+cc.onpointerdown=e=>{
+  const p=point(e), c=corners().find(([px,py])=>Math.hypot(p.x-px,p.y-py)<32*scale());
+  if(c) drag={ax:c[2]>0?sel.x:sel.x+sel.w, ay:c[3]>0?sel.y:sel.y+sel.h, sx:c[2], sy:c[3]};
+  else if(p.x>sel.x&&p.x<sel.x+sel.w&&p.y>sel.y&&p.y<sel.y+sel.h) drag={dx:p.x-sel.x, dy:p.y-sel.y};
+  else return;
+  cc.setPointerCapture(e.pointerId);
+};
 cc.onpointermove=e=>{
-  if(!from) return;
+  if(!drag) return;
   const p=point(e);
-  sel={x:Math.min(p.x,from.x), y:Math.min(p.y,from.y), w:Math.abs(p.x-from.x), h:Math.abs(p.y-from.y)};
+  if(!drag.sx){ // frame khisakana
+    sel.x=clamp(p.x-drag.dx,0,cc.width-sel.w); sel.y=clamp(p.y-drag.dy,0,cc.height-sel.h);
+  }else{ // kone se size badalna
+    const {ax,ay,sx,sy}=drag, maxW=sx>0?cc.width-ax:ax, maxH=sy>0?cc.height-ay:ay, min=Math.min(200,cc.width,cc.height);
+    let w=(p.x-ax)*sx, h=(p.y-ay)*sy;
+    if(ratio){w=clamp(Math.max(w,h*ratio),min,Math.min(maxW,maxH*ratio)); h=w/ratio;}
+    else{h=clamp(h,min,maxH); w=clamp(w,min,Math.min(maxW,h/.6));}
+    sel={x:sx>0?ax:ax-w, y:sy>0?ay:ay-h, w, h};
+  }
   paint();
 };
-cc.onpointerup=cc.onpointercancel=()=>from=null;
+cc.onpointerup=cc.onpointercancel=()=>drag=null;
 function use(c){
   photo=c; raw=null; c.toBlob(b=>raw=b,'image/jpeg',0.9);
   draw(); $('cropBox').close();
 }
-$('crop').onclick=()=>{sel=null; cc.width=orig.width; cc.height=orig.height; paint(); $('cropBox').showModal();};
+$('crop').onclick=()=>{cc.width=orig.width; cc.height=orig.height; $('cropBox').showModal(); preset(1);};
 $('cBack').onclick=()=>$('cropBox').close();
 $('cFull').onclick=()=>use(orig);
 $('cOk').onclick=()=>{
-  if(!sel||sel.w<200||sel.h<200) return toast('Thoda bada box banao');
-  if(sel.h<sel.w*0.6) return toast('Box thoda aur lamba banao');
   const c=document.createElement('canvas'); c.width=sel.w; c.height=sel.h;
   c.getContext('2d').drawImage(orig,sel.x,sel.y,sel.w,sel.h,0,0,c.width,c.height);
   use(c);
