@@ -209,7 +209,7 @@ const code=()=>'#'+String(id).slice(-6);
 function caption(){
   const n=$('name').value,m=$('mrp').value,p=$('price').value,o=$('off').value;
   const z=$('size').value,q=$('qty').value;
-  return [cfg.shop?'*'+cfg.shop+'*':'',sold?'❌ SOLD OUT':'',n,z?'Size/Color: '+z:'',+q>0&&!sold?'Available: '+q+' pcs':'',m?'MRP: ₹'+m:'',p?'Offer price: ₹'+p:'',o?o+'% OFF':''].concat(cfg.phone&&!sold?['','🛒 Mujhe chahiye, yahan tap karo:','https://wa.me/'+cfg.phone+'?text='+encodeURIComponent('Mujhe ye chahiye: '+code()+' '+n+(p?' ₹'+p:''))]:[]).filter((t,i)=>t||i>1).join('\n');
+  return [cfg.shop?'*'+cfg.shop+'*':'',sold?'❌ SOLD OUT':'',n,z?'Size/Color: '+z:'',+q>0&&!sold?'Available: '+q+' pcs':'',m?'MRP: ₹'+m:'',p?'Offer price: ₹'+p:'',o?o+'% OFF':''].concat(cfg.phone&&!sold?['','🛒 Mujhe chahiye, yahan tap karo:','https://wa.me/'+cfg.phone+'?text='+encodeURIComponent('Mujhe ye chahiye: '+n+(p?' ₹'+p:''))]:[]).filter((t,i)=>t||i>1).join('\n');
 }
 $('send').onclick=async()=>{
   if(!file) return toast('Pehle photo lo');
